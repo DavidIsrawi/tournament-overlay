@@ -271,6 +271,11 @@ round names use `WR 2`, `LR 3`, `Winners Quarters`/`Losers Quarters`,
 Numbered rounds without a bracket side use `R 4`. Custom round names and pool
 qualifiers are preserved, and the full round name remains in the title attribute.
 
+**CRT Legacy** (`?template=crt-legacy`) keeps Octagon's footprint, round
+abbreviations, and player-detail rules (up to two selected details) in a cobalt
+CRT chassis styled for CRT Legacy events. Its fonts, logo, and textures are
+bundled, so the OBS source works offline.
+
 ## Architecture
 
 ```text

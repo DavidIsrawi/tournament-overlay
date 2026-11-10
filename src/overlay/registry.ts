@@ -20,4 +20,7 @@ export const overlayTemplateRegistry: Record<
   minimal: {
     load: () => import("./templates/minimal/MinimalOverlay.tsx"),
   },
+  "crt-legacy": {
+    load: () => import("./templates/crt-legacy/CrtLegacyOverlay.tsx"),
+  },
 };

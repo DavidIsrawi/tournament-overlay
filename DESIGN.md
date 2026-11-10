@@ -261,3 +261,44 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 - **Don't** repurpose purple and teal so side identity becomes ambiguous.
 - **Don't** use continuous ambient motion when tournament state is unchanged.
 - **Don't** rely on color alone for connection, error, or freshness state.
+
+## Template: CRT Legacy
+
+**Creative North Star: "Line A / Line B, the CRT Legacy set."** A
+self-contained overlay world for CRT Legacy events. It shares the stage, data
+contract, and readability rules with Octagon and keeps its own palette, type,
+and motion. The world is scoped under `.crt-legacy-template`, and none of its
+tokens leak into the dashboard or the other templates.
+
+- **Material:** each player is an input line on a flat cobalt monitor chassis
+  (`#1828C8`, with a `#3A55E8` top highlight and a `#070F8F` lower edge). The
+  name sits in a recessed tube window (`#0A0B1E` glass with static scanlines,
+  vignette, and glare). The chassis lip carries an engraved `LINE A` / `LINE B`
+  label, a square input LED, and a seven-bar SMPTE strip.
+- **Side identity:** magenta (`#D41FBA`; text `#FF3FD8`) is Line A, the left
+  player. Cyan (`#1AD5D6`; text `#4FF2F2`) is Line B, the right player. The
+  labels belong to plate positions, so Swap sides never mislabels a player.
+  Neither color is used for status.
+- **Signal:** SMPTE bars use exact 75% values and appear only as trim (the lip
+  strips, the round readout's vertical strip, the banner's PLUGE tab) and as
+  the channel-change test card. They never sit behind text.
+- **Type:** Saira Semi Condensed 600/700 for names, labels, round, and event.
+  VT323 for OSD scores and the freshness warning. Both are OFL fonts bundled in
+  the template (latin and latin-ext subsets), so OBS never needs the network.
+  Names use the shared 31→23px fit.
+- **Center:** the redrawn vector CRT Legacy mark. Transition layers clip to
+  its screen glass, and the artwork itself is never recolored.
+- **Motion:** first render powers on (a phosphor line opens each tube, 420ms).
+  `set.loaded` is a channel change: a vertical-hold slip under snow, and the
+  mark cuts to the SMPTE test card (360ms). `score.changed` is the focal
+  input-press: the LED lights, the old digit misconverges away, the new digit
+  burns in with phosphor persistence, a sync pulse runs inward along the strip,
+  and a tracking line crosses the mark (620ms). Arrivals use decelerating
+  easing only. Nothing moves at rest.
+- **Reduced motion:** entrances and set changes become 180ms opacity
+  crossfades. A score swaps in place, with the LED lighting and a short bloom
+  fading. There's no raster, snow, test card, ghost, or pulse.
+
+**The Engraving Rule.** `LINE A` and `LINE B` are fixed chassis labels, not
+data. If a stream test shows viewers reading them as bracket labels, delete
+the text and keep the LED. Nothing else depends on it.

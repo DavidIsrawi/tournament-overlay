@@ -1,4 +1,4 @@
-export const OVERLAY_TEMPLATE_IDS = ["octagon", "minimal"] as const;
+export const OVERLAY_TEMPLATE_IDS = ["octagon", "minimal", "crt-legacy"] as const;
 
 export type OverlayTemplateId = (typeof OVERLAY_TEMPLATE_IDS)[number];
 
@@ -12,6 +12,11 @@ export const OVERLAY_TEMPLATES = [
     id: "minimal",
     name: "Minimal",
     description: "A compact, distraction-free tournament score ribbon.",
+  },
+  {
+    id: "crt-legacy",
+    name: "CRT Legacy",
+    description: "Cobalt CRT chassis with Line A/B inputs and SMPTE test-signal transitions.",
   },
 ] as const satisfies readonly {
   readonly id: OverlayTemplateId;

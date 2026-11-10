@@ -1,0 +1,741 @@
+@font-face {
+  font-family: "Saira Semi Condensed";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/saira-semi-condensed-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Saira Semi Condensed";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/saira-semi-condensed-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Saira Semi Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/saira-semi-condensed-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Saira Semi Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/saira-semi-condensed-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "VT323";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/vt323-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "VT323";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/vt323-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.crt-legacy-template {
+  --chassis: #1828c8;
+  --chassis-light: #3a55e8;
+  --chassis-deep: #070f8f;
+  --engrave: #e6eaff;
+  --tube: #0a0b1e;
+  --phosphor: #f3f0ff;
+  --phosphor-dim: #a9a6d6;
+  --line-a: #d41fba;
+  --line-a-text: #ff3fd8;
+  --line-b: #1ad5d6;
+  --line-b-text: #4ff2f2;
+  --osd-amber: #ffb000;
+  --osd-red: #c00000;
+  --crt-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --crt-ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --crt-chassis-shadow:
+    inset 0 1px 0 var(--chassis-light),
+    inset 0 -2px 0 var(--chassis-deep),
+    0 4px 0 rgba(7, 15, 143, 0.6),
+    0 10px 12px rgba(0, 0, 0, 0.3);
+  --crt-glass:
+    radial-gradient(ellipse 60% 70% at 18% 0%, rgba(255, 255, 255, 0.05), transparent 70%),
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45) 100%),
+    var(--tube);
+  position: absolute;
+  inset: 0;
+  color: var(--phosphor);
+  font-family: "Saira Semi Condensed", "Bahnschrift SemiCondensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+}
+
+.crt-legacy-template .crt-scoreboard {
+  position: absolute;
+  inset: 0;
+}
+
+.crt-legacy-template .crt-line-a {
+  --crt-side: var(--line-a);
+  --crt-side-text: var(--line-a-text);
+}
+
+.crt-legacy-template .crt-line-b {
+  --crt-side: var(--line-b);
+  --crt-side-text: var(--line-b-text);
+}
+
+.crt-legacy-template .crt-engrave {
+  color: var(--engrave);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 0 var(--chassis-deep);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.crt-legacy-template .crt-tube {
+  position: relative;
+  overflow: hidden;
+  background: var(--crt-glass);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.7),
+    inset 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.crt-legacy-template .crt-raster,
+.crt-legacy-template .crt-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.crt-legacy-template .crt-raster {
+  background: var(--phosphor);
+}
+
+.crt-legacy-template .crt-snow {
+  background: url("./snow.png") repeat;
+  mix-blend-mode: screen;
+}
+
+/* Player lines */
+
+.crt-legacy-template .crt-line {
+  position: absolute;
+  top: 54px;
+  width: 500px;
+}
+
+.crt-legacy-template .crt-line-a {
+  left: 402px;
+}
+
+.crt-legacy-template .crt-line-b {
+  right: 402px;
+}
+
+.crt-legacy-template .crt-chassis {
+  position: relative;
+  height: 92px;
+  background: var(--chassis);
+  border-radius: 10px;
+  box-shadow: var(--crt-chassis-shadow);
+}
+
+.crt-legacy-template .crt-line .crt-tube {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  left: 5px;
+  display: flex;
+  height: 64px;
+  align-items: center;
+  border-radius: 14px;
+}
+
+.crt-legacy-template .crt-tube-content {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  align-items: center;
+}
+
+.crt-legacy-template .crt-line-a .crt-tube-content {
+  padding: 0 88px 0 22px;
+}
+
+.crt-legacy-template .crt-line-b .crt-tube-content {
+  padding: 0 22px 0 88px;
+}
+
+.crt-legacy-template .player-name {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  text-transform: uppercase;
+}
+
+.crt-legacy-template .crt-line-b .player-name {
+  flex-direction: row-reverse;
+}
+
+.crt-legacy-template .player-prefix {
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--crt-side-text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* The runtime's reduced-motion rule would otherwise animate the fitted width after webfonts load. */
+  transition: none;
+}
+
+.crt-legacy-template .player-name strong {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--phosphor);
+  font-size: 31px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crt-legacy-template .player-name-probe,
+.crt-legacy-template .metadata-probes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.crt-legacy-template .player-name-probe strong,
+.crt-legacy-template .player-name-probe .player-prefix {
+  display: block;
+  flex: none;
+  max-width: none;
+  overflow: visible;
+}
+
+/* Score window */
+
+.crt-legacy-template .crt-score {
+  position: absolute;
+  top: 3px;
+  z-index: 4;
+  display: grid;
+  width: 76px;
+  height: 68px;
+  place-items: center;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 0, 0, 0.04) 0 1px,
+      rgba(0, 255, 0, 0.04) 1px 2px,
+      rgba(0, 0, 255, 0.04) 2px 3px
+    ),
+    var(--crt-glass);
+  border: 4px solid var(--crt-side);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 rgba(7, 15, 143, 0.6);
+}
+
+.crt-legacy-template .crt-line-a .crt-score {
+  right: 4px;
+}
+
+.crt-legacy-template .crt-line-b .crt-score {
+  left: 4px;
+}
+
+.crt-legacy-template .crt-score-value,
+.crt-legacy-template .crt-ghost {
+  grid-area: 1 / 1;
+  color: var(--crt-side-text);
+  font-family: "VT323", Menlo, Consolas, monospace;
+  font-size: 60px;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.crt-legacy-template .crt-score-effects {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+  animation: crt-score-old 220ms var(--crt-ease-in) both;
+  pointer-events: none;
+}
+
+.crt-legacy-template .crt-ghost-a {
+  color: var(--line-a-text);
+  opacity: 0.75;
+  transform: translateX(-3px);
+}
+
+.crt-legacy-template .crt-ghost-b {
+  color: var(--line-b-text);
+  opacity: 0.75;
+  transform: translateX(3px);
+}
+
+.crt-legacy-template .crt-ghost-old {
+  color: var(--phosphor);
+}
+
+.crt-legacy-template .crt-score-changed .crt-score-value {
+  animation: crt-burn-in 620ms both;
+}
+
+/* Chassis lip */
+
+.crt-legacy-template .crt-lip {
+  position: absolute;
+  right: 14px;
+  bottom: 5px;
+  left: 14px;
+  display: flex;
+  height: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.crt-legacy-template .crt-line-b .crt-lip,
+.crt-legacy-template .crt-line-b .crt-line-id,
+.crt-legacy-template .crt-line-b .crt-strip {
+  flex-direction: row-reverse;
+}
+
+.crt-legacy-template .crt-line-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crt-legacy-template .crt-led {
+  width: 10px;
+  height: 10px;
+  background: var(--crt-side);
+  box-shadow: 0 0 0 1px var(--engrave);
+  filter: brightness(0.8);
+}
+
+.crt-legacy-template .crt-led-lit {
+  animation: crt-led 620ms var(--crt-ease-out) both;
+}
+
+.crt-legacy-template .crt-strip {
+  display: flex;
+  width: 120px;
+  height: 6px;
+  box-shadow: 0 0 0 1px var(--chassis-deep);
+}
+
+.crt-legacy-template .crt-strip i,
+.crt-legacy-template .crt-round-strip i,
+.crt-legacy-template .crt-pluge-tab i {
+  display: block;
+  flex: 1;
+  background: var(--bar);
+}
+
+.crt-legacy-template .crt-strip-pulse i {
+  animation: crt-sync 180ms calc(var(--i) * 30ms) var(--crt-ease-out) both;
+}
+
+/* Metadata chips */
+
+.crt-legacy-template .chips {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  width: 452px;
+  height: 46px;
+  padding-top: 10px;
+  overflow: hidden;
+}
+
+.crt-legacy-template .crt-line-a .chips {
+  justify-content: flex-end;
+  margin-left: 44px;
+}
+
+.crt-legacy-template .crt-line-b .chips {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  margin-left: 4px;
+}
+
+.crt-legacy-template .chip,
+.crt-legacy-template .chip-probe {
+  display: flex;
+  flex: 0 0 auto;
+  height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  color: var(--phosphor-dim);
+  background: var(--crt-glass);
+  border: 2px solid var(--chassis);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 rgba(7, 15, 143, 0.6);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.crt-legacy-template .chip b,
+.crt-legacy-template .chip-probe b {
+  flex: none;
+  color: var(--crt-side-text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.crt-legacy-template .chip-value {
+  flex: none;
+}
+
+.crt-legacy-template .chip-flag {
+  flex: 0 0 auto;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* Center set */
+
+.crt-legacy-template .crt-set {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  z-index: 12;
+  width: 136px;
+  height: 136px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.32));
+}
+
+.crt-legacy-template .crt-set svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.crt-legacy-template .crt-set-card,
+.crt-legacy-template .crt-set-snow,
+.crt-legacy-template .crt-set-tracking,
+.crt-legacy-template .crt-set-raster {
+  opacity: 0;
+}
+
+.crt-legacy-template .crt-set-snow {
+  mix-blend-mode: screen;
+}
+
+.crt-legacy-template .crt-set-tracking,
+.crt-legacy-template .crt-set-raster {
+  fill: var(--phosphor);
+}
+
+.crt-legacy-template .crt-set-raster {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Readouts */
+
+.crt-legacy-template .crt-readout {
+  position: absolute;
+  left: 27px;
+  z-index: 10;
+  width: 256px;
+  background: var(--chassis);
+  border-radius: 10px;
+  box-shadow: var(--crt-chassis-shadow);
+}
+
+.crt-legacy-template .crt-readout .crt-tube {
+  border-radius: 10px;
+}
+
+.crt-legacy-template .crt-readout-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  text-transform: uppercase;
+}
+
+.crt-legacy-template .crt-round {
+  top: 35px;
+  display: flex;
+  min-height: 88px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 6px 6px 22px;
+}
+
+.crt-legacy-template .crt-round > .crt-engrave {
+  padding-left: 2px;
+}
+
+.crt-legacy-template .crt-round-strip {
+  position: absolute;
+  top: 7px;
+  bottom: 6px;
+  left: 7px;
+  display: flex;
+  width: 8px;
+  flex-direction: column;
+  box-shadow: 0 0 0 1px var(--chassis-deep);
+}
+
+.crt-legacy-template .crt-round .crt-tube {
+  padding: 8px 12px 9px;
+}
+
+.crt-legacy-template .crt-round strong {
+  max-width: 100%;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.crt-legacy-template .crt-round span {
+  max-width: 100%;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--phosphor-dim);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crt-legacy-template .crt-banner {
+  bottom: 27px;
+  height: 64px;
+  padding: 4px 4px 4px 15px;
+}
+
+.crt-legacy-template .crt-pluge-tab {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 5px;
+  display: flex;
+  width: 6px;
+  flex-direction: column;
+  box-shadow: 0 0 0 1px var(--chassis-deep);
+}
+
+.crt-legacy-template .crt-banner .crt-tube {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  padding: 0 12px;
+}
+
+.crt-legacy-template .crt-banner .crt-readout-text {
+  width: 100%;
+  gap: 1px;
+  white-space: nowrap;
+}
+
+.crt-legacy-template .crt-banner span,
+.crt-legacy-template .crt-banner strong {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+}
+
+.crt-legacy-template .crt-banner strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Freshness OSD */
+
+.crt-legacy-template .crt-osd {
+  position: absolute;
+  top: 237px;
+  left: 50%;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 5px;
+  color: var(--osd-amber);
+  background: rgba(10, 11, 30, 0.85);
+  border: 2px solid var(--osd-amber);
+  transform: translateX(-50%);
+  font-family: "VT323", Menlo, Consolas, monospace;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: crt-osd-on 120ms step-end both;
+}
+
+.crt-legacy-template .crt-osd span {
+  width: 9px;
+  height: 9px;
+  background: var(--osd-red);
+}
+
+.crt-legacy-template .crt-osd-leaving {
+  animation: crt-osd-off 160ms var(--crt-ease-in) both;
+}
+
+@keyframes crt-score-old {
+  from {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes crt-burn-in {
+  0%,
+  19% {
+    opacity: 0;
+    transform: scale(1.1);
+    filter: brightness(2);
+    text-shadow: 0 0 16px var(--crt-side);
+  }
+
+  20% {
+    opacity: 1;
+    transform: scale(1.1);
+    filter: brightness(2);
+    text-shadow: 0 0 16px var(--crt-side);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+    text-shadow: 0 0 0 transparent;
+  }
+}
+
+@keyframes crt-led {
+  0% {
+    filter: brightness(0.8);
+  }
+
+  24% {
+    filter: brightness(1.7);
+    box-shadow:
+      0 0 0 1px var(--phosphor),
+      0 0 10px 2px var(--crt-side);
+  }
+
+  100% {
+    filter: brightness(0.8);
+    box-shadow: 0 0 0 1px var(--engrave);
+  }
+}
+
+@keyframes crt-sync {
+  0%,
+  100% {
+    filter: none;
+  }
+
+  50% {
+    filter: brightness(1.33) saturate(1.3);
+  }
+}
+
+@keyframes crt-osd-on {
+  0% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  75% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes crt-osd-off {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-legacy-template .crt-score-effects {
+    display: none;
+  }
+
+  .crt-legacy-template .crt-score-changed .crt-score-value,
+  .crt-legacy-template .crt-led-lit,
+  .crt-legacy-template .crt-strip-pulse i,
+  .crt-legacy-template .crt-osd,
+  .crt-legacy-template .crt-osd-leaving {
+    animation: none;
+  }
+}
