@@ -2,6 +2,15 @@
 
 A local, read-only tournament operator dashboard and OBS browser-source overlay. One Node server owns provider access, polling, presentation state, persistence, and live updates; browser clients never contact StartGG.
 
+## Overlay storyboards
+
+Compare the [tournament series](docs/storyboards/README.md) or open a board to
+see the on-air layout, score animation, color palette and typography.
+
+| [Octagon](docs/storyboards/octagon/design.md) | [Split Neutral](docs/storyboards/split-neutral/design.md) | [SmashBowl](docs/storyboards/smashbowl/design.md) |
+| --- | --- | --- |
+| [![Octagon storyboard with sand nameplates and a brass helm](docs/storyboards/octagon/storyboard.png)](docs/storyboards/octagon/storyboard.png) | [![Split Neutral storyboard with a meteor and Earth crest](docs/storyboards/split-neutral/storyboard.png)](docs/storyboards/split-neutral/storyboard.png) | [![SmashBowl storyboard with bowling lanes and a blue ball](docs/storyboards/smashbowl/storyboard.png)](docs/storyboards/smashbowl/storyboard.png) |
+
 ## Install a release
 
 Download the package for your computer from
@@ -398,6 +407,7 @@ This keeps StartGG request volume independent of dashboard or overlay client cou
 2. Add its public metadata and ID to `src/shared/overlay-templates.ts`.
 3. Register its lazy import in `src/overlay/registry.ts`.
 4. Render only the provider-neutral `OverlayView` passed to the template.
+5. Include a [storyboard and design spec](docs/storyboards/README.md#updating-a-storyboard) in the same pull request. Update both when a change materially affects the design or motion.
 
 The dashboard automatically builds its design switcher from the shared metadata. Templates reuse the same WebSocket connection, scaling, loading state, and stable `/overlay/` OBS URL.
 
