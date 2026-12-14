@@ -19,25 +19,55 @@ import {
   type ReactNode,
 } from "react";
 
-function ScenePlayers({
-  players,
-  label,
+function PlayerName({ player }: { readonly player: OverlayView["players"][number] }): ReactNode {
+  if (!player) return <strong>TBD</strong>;
+  // Some tags include sponsor segments in addition to the provider's prefix.
+  const prefix = player.prefix?.trim();
+  const tag = prefix && !player.displayName.startsWith(`${prefix} | `)
+    ? `${prefix} | ${player.displayName}` : player.displayName;
+  const delimiter = " | ";
+  const separator = tag.lastIndexOf(delimiter);
+  if (separator < 0) return <strong>{tag}</strong>;
+  const nameStart = separator + delimiter.length;
+  return (
+    <strong>
+      <small>{tag.slice(0, nameStart)}</small>
+      {tag.slice(nameStart)}
+    </strong>
+  );
+}
+
+function SceneBoard({
+  side,
+  view,
+  heading,
+  children,
 }: {
-  readonly players: OverlayView["players"];
-  readonly label: string;
+  readonly side: "live" | "preview";
+  readonly view: OverlayView;
+  readonly heading: string;
+  readonly children: ReactNode;
 }): ReactNode {
   return (
-    <div className="scene__players" aria-label={label}>
-      {players.map((player, index) => (
+    <section className={`scene-${side}`} aria-labelledby={`${side}-title`}>
+      <div className="scene__heading">
+        <h2 id={`${side}-title`}>{heading}</h2>
+        <p className="scene__context" title={`${view.roundName} · ${view.tournamentName} / ${view.eventName}`}>
+          {view.roundName && <span>{view.roundName}</span>}
+          {view.eventName && <small>{view.eventName}</small>}
+        </p>
+      </div>
+      {view.players.map((player, index) => (
         <div
           className={`scene-player scene-player--${index + 1}`}
           key={index}
         >
-          <strong title={player?.displayName}>{player?.displayName ?? "TBD"}</strong>
+          <PlayerName player={player} />
           <b>{player?.score ?? "—"}</b>
         </div>
       ))}
-    </div>
+      <div className="scene__freshness">{children}</div>
+    </section>
   );
 }
 
@@ -47,6 +77,7 @@ export function SceneRail({
   connected,
   pendingCommands,
   error,
+  failedCommand,
   dismissError,
 }: {
   readonly state: ServerState;
@@ -54,6 +85,7 @@ export function SceneRail({
   readonly connected: boolean;
   readonly pendingCommands: readonly PendingCommand[];
   readonly error: string | null;
+  readonly failedCommand: ClientCommand | null;
   readonly dismissError: () => void;
 }): ReactNode {
   const selectedSet = findSet(state.event, state.operator.selectedSetId);
@@ -66,6 +98,7 @@ export function SceneRail({
   const pending = (type: ClientCommand["type"]): boolean =>
     pendingCommands.some((command) => command.type === type);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
   const countdownAt = state.autoTake?.status === "countdown" ? state.autoTake.takeAt : null;
   useEffect(() => {
@@ -91,10 +124,33 @@ export function SceneRail({
   }, []);
   const hasLive = state.overlay.setId !== null;
   const visible = state.operator.presentation.overlayVisible;
-  const switching = pending("live.take") || pending("live.restore") || state.autoTake?.status === "taking";
+  const taking = pending("live.take") || state.autoTake?.status === "taking";
+  const switching = taking || pending("live.restore");
   const countdownSeconds = countdownAt === null ? null : Math.max(0, Math.ceil((Date.parse(countdownAt) - now) / 1_000));
+  const onAir = visible && connected && hasLive && state.overlay.status === "ready";
   const liveLabel = !visible ? "Hidden" : !hasLive ? "No set" :
-    !connected ? "Disconnected" : state.overlay.status === "ready" ? "On air" : "Stale";
+    !connected ? "Disconnected" : onAir ? "On air" : "Stale";
+  const { lastUpdatedAt, status } = state.liveConnection;
+  const fresh = connected && status === "fresh";
+  const liveStatus = !connected ? "Server disconnected" :
+    fresh ? "Updated" : status === "idle" ? "No live scores" : `Live data ${status}`;
+  const retry = !(alreadyLive && visible) && failedCommand?.type === "live.take" &&
+    failedCommand.eventId === state.event?.id && failedCommand.setId === selectedSet?.id;
+
+  function previewStatus(): string {
+    if (!connected) return "Server disconnected";
+    if (taking) return "Refreshing scores…";
+    if (pending("live.restore")) return "Restoring previous set…";
+    if (pending("set.select")) return "Loading preview…";
+    if (!selectedSet) return "Select a set from the bracket";
+    if (alreadyLive && visible) return "Already on air";
+    if (retry) return "Couldn’t go live";
+    if (preview.status === "stale") return "Preview scores may be stale";
+    if (preview.players.includes(null)) return "Waiting for players";
+    return "Ready to broadcast";
+  }
+
+  const autoHelp = "Select a set before the live set ends. When StartGG marks the live set completed, a cancellable 10-second countdown starts.";
   const url = overlayUrl();
   const activeTemplate =
     OVERLAY_TEMPLATES.find(
@@ -123,125 +179,100 @@ export function SceneRail({
           <button className="button button--small" type="button" onClick={dismissError}>Dismiss</button>
         </div>
       )}
-      <div className="scene__desk">
-      <section className="scene-live" aria-labelledby="live-title">
-        <div className="scene__heading">
-          <h2 id="live-title">Live output</h2>
-          <span className={`scene__live scene__live--${visible && connected ? state.overlay.status : "stale"}`}>
-            {liveLabel}
-          </span>
-        </div>
-        <p className="scene__context" title={`${state.overlay.roundName} · ${state.overlay.tournamentName} / ${state.overlay.eventName}`}>
-          {state.overlay.roundName || "No set selected"}
-          {state.overlay.eventName ? ` · ${state.overlay.eventName}` : ""}
-        </p>
-        <ScenePlayers players={state.overlay.players} label="Live player sides" />
-        {!visible && (hasLive || switching) && (
-          <button
-            className="button button--quiet"
-            type="button"
-            disabled={!connected || pending("overlay.visibility")}
-            onClick={() => send({ type: "overlay.visibility", visible: !switching })}
-          >
-            {pending("overlay.visibility") ? "Updating output…" :
-              switching ? "Cancel transition" : "Show overlay"}
-          </button>
-        )}
-        <p className="scene__freshness" role="status">
-          {connected ? `Live data ${state.liveConnection.status}` : "Server disconnected"}
-          {" · "}{state.liveConnection.lastUpdatedAt === null ? "Not updated yet" : formatTime(state.liveConnection.lastUpdatedAt)}
-        </p>
-      </section>
-
-      <section className="scene-preview" aria-labelledby="preview-title">
-        <div className="scene__heading">
-          <h2 id="preview-title">Next set</h2>
-          <span className="scene__live">{alreadyLive ? "Same set" : state.operator.autoTakeEnabled ? "Auto-live on" : "Preview"}</span>
-        </div>
-        <p className="scene__context" title={`${preview.roundName} · ${preview.tournamentName} / ${preview.eventName}`}>
-          {selectedSet?.round.name ?? "Select a set below"}
-          {preview.eventName ? ` · ${preview.eventName}` : ""}
-        </p>
-        <ScenePlayers players={preview.players} label="Preview players" />
+      <div className={`scene__desk${onAir ? " scene__desk--on-air" : ""}`}>
+        <SceneBoard side="live" view={state.overlay} heading={liveLabel}>
+          <p role="status">
+            {liveStatus}
+            {lastUpdatedAt !== null && `${fresh ? " " : " · "}${formatTime(lastUpdatedAt)}`}
+          </p>
+          {!visible && (hasLive || switching) && (
+            <button
+              className="button button--quiet button--small"
+              type="button"
+              disabled={!connected || pending("overlay.visibility")}
+              onClick={() => send({ type: "overlay.visibility", visible: !switching })}
+            >
+              {pending("overlay.visibility") ? "Updating output…" :
+                switching ? "Cancel transition" : "Show overlay"}
+            </button>
+          )}
+        </SceneBoard>
+        <SceneBoard side="preview" view={preview} heading="Preview">
+          {state.autoTake === null ? (
+            <p role="status">{previewStatus()}</p>
+          ) : (
+            <>
+              <p className="scene__warning" role={state.autoTake.status === "error" ? "alert" : "status"}>
+                {state.autoTake.status === "error" ? state.autoTake.message :
+                  !connected ? "Auto-live status unknown" :
+                  state.autoTake.status === "taking" ? "Refreshing scores…" :
+                    `Going live in ${String(countdownSeconds)}s`}
+              </p>
+              <button
+                className="button button--quiet button--small"
+                type="button"
+                disabled={!connected || pending("live.auto.cancel")}
+                onClick={() => send({ type: "live.auto.cancel" })}
+              >
+                {state.autoTake.status === "error" ? "Dismiss auto-live error" : "Cancel auto-live"}
+              </button>
+            </>
+          )}
+        </SceneBoard>
         <button
-          className="button button--load"
+          className="button button--load scene__take"
           type="button"
-          disabled={!connected || selectedSet === null || (alreadyLive && visible) || switching || pending("overlay.visibility")}
+          disabled={!connected || selectedSet === null || (alreadyLive && visible) || switching ||
+            pending("set.select") || pending("overlay.visibility")}
           onClick={() => {
             if (state.event !== null && selectedSet !== null) {
               send({ type: "live.take", eventId: state.event.id, setId: selectedSet.id });
             }
           }}
         >
-          {pending("live.take") || state.autoTake?.status === "taking" ? "Taking live…" :
-            alreadyLive && visible ? "Already live" : "Take live"}
+          {taking ? "Going live…" : retry ? "Retry going live" : "Go live"}
         </button>
-        <p className="scene__freshness">Fetches fresh scores, then goes on air.</p>
-        {state.autoTake !== null && (
-          <div className="scene-auto-take">
-            <p className="scene__warning" role={state.autoTake.status === "error" ? "alert" : "status"}>
-              {state.autoTake.status === "error" ? state.autoTake.message :
-                state.autoTake.status === "taking" ? "Automatically fetching the next set…" :
-                  `Next set goes live in ${String(countdownSeconds)}s.`}
-            </p>
-            <button
-              className="button button--quiet button--small"
-              type="button"
-              disabled={!connected || pending("live.auto.cancel")}
-              onClick={() => send({ type: "live.auto.cancel" })}
-            >
-              {state.autoTake.status === "error" ? "Dismiss auto-live error" : "Cancel auto-live"}
-            </button>
-          </div>
-        )}
-      </section>
       </div>
 
       {state.liveConnection.message !== null && (
         <p className="scene__warning" role="status">{state.liveConnection.message}</p>
       )}
-      <details className="scene-settings">
-        <summary>Settings</summary>
+      <div className="scene__toolbar" role="group" aria-label="Broadcast controls and settings">
+        <button
+          className="button button--small button--quiet"
+          type="button"
+          title="Swap player sides on the live overlay and preview"
+          disabled={!connected || !hasLive || switching || pending("presentation.swap")}
+          onClick={() => send({ type: "presentation.swap" })}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-5-5M21 17H3l5 5" /></svg>
+          Swap sides
+        </button>
+        <label className="auto-take-setting" title={autoHelp}>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={state.operator.autoTakeEnabled}
+            aria-describedby="auto-take-help"
+            disabled={!connected || pending("live.auto.settings")}
+            onChange={() => send({ type: "live.auto.settings", enabled: !state.operator.autoTakeEnabled })}
+          />
+          <span>Auto-live <span aria-hidden="true">{state.operator.autoTakeEnabled ? "On" : "Off"}</span></span>
+        </label>
+        <span id="auto-take-help" hidden>{autoHelp}</span>
+        <button
+          className="button button--small button--quiet scene__settings-toggle"
+          type="button"
+          aria-expanded={settingsOpen}
+          aria-controls="scene-settings"
+          onClick={() => setSettingsOpen(!settingsOpen)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m6 0h8M3 18h8m6 0h4" /><circle cx="10" cy="6" r="3" /><circle cx="14" cy="18" r="3" /></svg>
+          Settings
+        </button>
+      </div>
+      <div id="scene-settings" hidden={!settingsOpen}>
         <div className="scene-settings__body">
-          <section className="scene__actions" aria-label="Broadcast settings">
-            <h3>Broadcast</h3>
-            <div className="scene-settings__actions">
-              <button
-                className="button button--small"
-                type="button"
-                aria-describedby="live-action-note"
-                disabled={!connected || !hasLive || switching || pending("presentation.swap")}
-                onClick={() => send({ type: "presentation.swap" })}
-              >
-                Swap sides
-              </button>
-              <button
-                className="button button--small button--quiet"
-                type="button"
-                aria-describedby="live-action-note"
-                disabled={!connected || state.operator.previousLiveSelection === null || switching || pending("overlay.visibility")}
-                onClick={() => send({ type: "live.restore" })}
-              >
-                {pending("live.restore") ? "Restoring…" : "Restore previous"}
-              </button>
-            </div>
-            <p id="live-action-note">Changes apply live. Restore fetches fresh data first.</p>
-            <label className="auto-take-setting">
-              <input
-                type="checkbox"
-                checked={state.operator.autoTakeEnabled}
-                aria-describedby="auto-take-help"
-                disabled={!connected || pending("live.auto.settings")}
-                onChange={() => send({ type: "live.auto.settings", enabled: !state.operator.autoTakeEnabled })}
-              />
-              Auto-live next set
-            </label>
-            <p id="auto-take-help">
-              Select Next set before the live set ends. When StartGG marks the
-              live set completed, a cancellable 10-second countdown starts.
-            </p>
-          </section>
-
           <section className="scene-settings__appearance" aria-label="Appearance settings">
             <div className="scene-settings__heading">
               <h3>Appearance</h3>
@@ -318,7 +349,7 @@ export function SceneRail({
             <output aria-live="polite">{copyStatus}</output>
           </section>
         </div>
-      </details>
+      </div>
     </aside>
   );
 }

@@ -6,32 +6,32 @@ export interface PendingCommand {
 }
 
 export class CommandTracker {
-  readonly #pending = new Map<string, ClientCommand["type"]>();
-  #error: { readonly message: string; readonly type: ClientCommand["type"] | null } | null = null;
+  readonly #pending = new Map<string, ClientCommand>();
+  #error: { readonly message: string; readonly command: ClientCommand | null } | null = null;
 
   public get pending(): readonly PendingCommand[] {
-    return [...this.#pending].map(([commandId, type]) => ({ commandId, type }));
+    return [...this.#pending].map(([commandId, command]) => ({ commandId, type: command.type }));
   }
 
-  public get error(): string | null {
-    return this.#error?.message ?? null;
+  public get error() {
+    return this.#error;
   }
 
   public begin(commandId: string, command: ClientCommand): boolean {
     const replaceable = command.type === "event.load" || command.type === "phase.select" || command.type === "set.select";
-    if (!replaceable && [...this.#pending.values()].includes(command.type)) {
+    if (!replaceable && [...this.#pending.values()].some((pending) => pending.type === command.type)) {
       return false;
     }
-    this.#pending.set(commandId, command.type);
-    if (this.#error?.type === command.type) {
+    this.#pending.set(commandId, command);
+    if (this.#error?.command?.type === command.type) {
       this.#error = null;
     }
     return true;
   }
 
   public acknowledge(commandId: string): void {
-    const type = this.#pending.get(commandId);
-    if (type !== undefined && this.#error?.type === type) {
+    const command = this.#pending.get(commandId);
+    if (command !== undefined && this.#error?.command?.type === command.type) {
       this.#error = null;
     }
     this.#pending.delete(commandId);
@@ -39,13 +39,13 @@ export class CommandTracker {
 
   public fail(commandId: string | null, message: string): void {
     if (commandId === null) {
-      this.#error = { message, type: null };
+      this.#error = { message, command: null };
       return;
     }
-    const type = this.#pending.get(commandId);
-    if (type !== undefined) {
+    const command = this.#pending.get(commandId);
+    if (command !== undefined) {
       this.#pending.delete(commandId);
-      this.#error = { message, type };
+      this.#error = { message, command };
     }
   }
 
@@ -53,15 +53,15 @@ export class CommandTracker {
     if (this.#pending.size > 0) {
       this.#error = {
         message: "Connection lost before confirmation. Check the synchronized scene before trying again.",
-        type: null,
+        command: null,
       };
     }
     this.#pending.clear();
   }
 
   public reconcileBracket(status: ConnectionState["status"]): void {
-    if (status === "fresh" && this.#error !== null &&
-        (this.#error.type === "event.load" || this.#error.type === "phase.select" || this.#error.type === "refresh")) {
+    const type = this.#error?.command?.type;
+    if (status === "fresh" && (type === "event.load" || type === "phase.select" || type === "refresh")) {
       this.#error = null;
     }
   }

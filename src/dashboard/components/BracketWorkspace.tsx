@@ -97,7 +97,7 @@ export function BracketWorkspace({
           <p>
             {state.operator.autoTakeEnabled
               ? "Select the next set before the live set ends. Auto-live takes it on air after a 10-second countdown."
-              : "Select a set for Preview. Take live puts it on air."}
+              : "Select a set to preview, then choose Go live to put it on air."}
           </p>
           <p>
             {group === undefined

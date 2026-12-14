@@ -452,7 +452,7 @@ export class TournamentService {
         this.#commit({
           autoTake: {
             status: "error",
-            message: `Automatic Take live failed. ${requestMessage(error)} Use Take live to retry manually.`,
+            message: sceneAccepted ? requestMessage(error) : `Auto-live failed. ${requestMessage(error)} Choose Go live to retry.`,
           },
         });
       }

@@ -24,6 +24,7 @@ interface TournamentSocket {
   readonly state: ServerState | null;
   readonly socketStatus: SocketStatus;
   readonly error: string | null;
+  readonly failedCommand: ClientCommand | null;
   readonly animationEvents: readonly OverlayAnimationEvent[];
   readonly pendingCommands: readonly PendingCommand[];
   readonly upgradeRequired: boolean;
@@ -52,7 +53,7 @@ export function useTournamentSocket(
   const nextAnimationSequenceRef = useRef(1);
   const commandsRef = useRef(new CommandTracker());
   const [pendingCommands, setPendingCommands] = useState<readonly PendingCommand[]>([]);
-  const [commandError, setCommandError] = useState<string | null>(null);
+  const [commandError, setCommandError] = useState<CommandTracker["error"]>(null);
 
   const updateCommands = useCallback((): void => {
     setPendingCommands(commandsRef.current.pending);
@@ -234,7 +235,8 @@ export function useTournamentSocket(
   return {
     state,
     socketStatus,
-    error: upgradeRequired ? reloadMessage(client) : commandError ?? error,
+    error: upgradeRequired ? reloadMessage(client) : commandError?.message ?? error,
+    failedCommand: commandError?.command ?? null,
     animationEvents,
     sendCommand,
     pendingCommands,

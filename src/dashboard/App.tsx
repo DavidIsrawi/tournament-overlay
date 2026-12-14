@@ -27,7 +27,7 @@ function setCountLabel(count: number): string {
 }
 
 export function App(): ReactNode {
-  const { state, socketStatus, error, sendCommand, pendingCommands, dismissError, upgradeRequired } =
+  const { state, socketStatus, error, failedCommand, sendCommand, pendingCommands, dismissError, upgradeRequired } =
     useTournamentSocket("dashboard");
   const [providerInput, setProviderId] = useState<string | null>(null);
   const [eventDraft, setEventInput] = useState<string | null>(null);
@@ -222,6 +222,7 @@ export function App(): ReactNode {
         connected={connected}
         pendingCommands={pendingCommands}
         error={error}
+        failedCommand={failedCommand}
         dismissError={dismissError}
       />
 
