@@ -3,6 +3,7 @@ import { BracketWorkspace } from "./components/BracketWorkspace.tsx";
 import { SceneRail } from "./components/SceneRail.tsx";
 import { TokenSetup } from "./components/TokenSetup.tsx";
 import { AboutUpdates } from "./components/AboutUpdates.tsx";
+import { useUpdates } from "./useUpdates.ts";
 import {
   connectionNotice,
   formatTime,
@@ -27,6 +28,9 @@ export function App(): ReactNode {
   const [eventDraft, setEventInput] = useState<string | null>(null);
   const [showTokenSetup, setShowTokenSetup] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const updates = useUpdates(state?.startedAt);
+  const available = updates.enabled && updates.result?.status === "available" ? updates.result.latestVersion : null;
+  const aboutLabel = available === null ? "About & updates" : `Update available · v${available}`;
   const [showEventSetup, setShowEventSetup] = useState(false);
   useEffect(() => {
     if (state?.event?.id !== undefined) {
@@ -74,13 +78,14 @@ export function App(): ReactNode {
 
   if (!startGgProvider?.configured || showTokenSetup) {
     if (showAbout) {
-      return <div className="setup-screen"><AboutUpdates onClose={closeAbout} /></div>;
+      return <div className="setup-screen"><AboutUpdates updates={updates} onClose={closeAbout} /></div>;
     }
     return (
       <TokenSetup
         canCancel={startGgProvider?.configured === true}
         onCancel={() => setShowTokenSetup(false)}
         onSaved={() => setShowTokenSetup(false)}
+        aboutLabel={aboutLabel}
         onAbout={() => setShowAbout(true)}
       />
     );
@@ -165,19 +170,19 @@ export function App(): ReactNode {
               API token
             </button>
             <button
-              className="token-settings"
+              className={available === null ? "token-settings" : "token-settings update-badge"}
               type="button"
               ref={aboutButton}
               aria-expanded={showAbout}
               onClick={() => setShowAbout(!showAbout)}
             >
-              About &amp; updates
+              {aboutLabel}
             </button>
           </div>
         </div>
       </header>
 
-      {showAbout && <AboutUpdates onClose={closeAbout} />}
+      {showAbout && <AboutUpdates updates={updates} onClose={closeAbout} />}
 
       {notice !== null && (
         <div className={`notice notice--${notice.variant}`} role="status">

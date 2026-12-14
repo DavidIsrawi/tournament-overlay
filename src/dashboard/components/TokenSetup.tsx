@@ -8,11 +8,13 @@ export function TokenSetup({
   canCancel,
   onCancel,
   onSaved,
+  aboutLabel,
   onAbout,
 }: {
   readonly canCancel: boolean;
   readonly onCancel: () => void;
   readonly onSaved: () => void;
+  readonly aboutLabel: string;
   readonly onAbout: () => void;
 }): ReactNode {
   const [token, setToken] = useState("");
@@ -121,7 +123,7 @@ export function TokenSetup({
             {status}
           </output>
           <button className="button button--small button--quiet" type="button" onClick={onAbout}>
-            About &amp; updates
+            {aboutLabel}
           </button>
         </div>
       </section>

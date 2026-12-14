@@ -241,8 +241,10 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 - **Round headers:** Deep Navy bars with compact labels and Chart Sand counts.
 - **About and updates:** A secondary command-bar action expands an inline Paper
   section without hiding or interrupting the live controls. It shows installed
-  and dashboard versions, an explicit update check, platform-specific download
-  links, and safe-upgrade guidance. Failures remain local to this section.
+  and dashboard versions, a startup check preference, a manual check, and
+  platform-specific downloads and instructions. When a newer release is
+  available, the same action shows a quiet sand badge with its version.
+  Failures remain local to this section.
 
 ## Do's and Don'ts
 

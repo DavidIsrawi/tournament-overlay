@@ -40,3 +40,12 @@ export const updateCheckSchema = z.object({
   checksumsUrl: releaseUrlSchema.nullable(),
 });
 export type UpdateCheck = z.infer<typeof updateCheckSchema>;
+
+export const updateSettingsSchema = z.object({ enabled: z.boolean() }).strict();
+export const updateStatusSchema = z.object({
+  checking: z.boolean(),
+  enabled: z.boolean(),
+  result: updateCheckSchema.nullable(),
+  error: z.string().nullable(),
+});
+export type UpdateStatus = z.infer<typeof updateStatusSchema>;

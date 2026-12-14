@@ -11,10 +11,11 @@ import type { RawData, WebSocket } from "ws";
 import { z } from "zod";
 import type { TournamentService } from "./service.ts";
 import { ProviderError } from "../providers/index.ts";
-import { APP_VERSION, type UpdateCheck } from "../shared/app-info.ts";
+import { APP_VERSION, updateSettingsSchema, type UpdateCheck } from "../shared/app-info.ts";
 import { clientHelloVersionSchema, reloadMessage, versionsMatch } from "../shared/compatibility.ts";
 import { assertMatchingBrowserAssets } from "./browser-assets.ts";
 import { GitHubUpdateChecker, releaseTarget, UpdateCheckError } from "./updates.ts";
+import { StartupUpdates } from "./startup-updates.ts";
 
 const startGgTokenSchema = z
   .object({
@@ -46,7 +47,7 @@ export async function buildApp(
   service: TournamentService,
   publicDirectory: string,
   credentialSettings?: CredentialSettings,
-  options: { readonly checkForUpdates?: () => Promise<UpdateCheck> } = {},
+  options: { readonly checkForUpdates?: () => Promise<UpdateCheck>; readonly updateFile?: string } = {},
 ): Promise<FastifyInstance> {
   const hasBrowserAssets = existsSync(publicDirectory);
   if (hasBrowserAssets) {
@@ -62,12 +63,48 @@ export async function buildApp(
     target: releaseTarget(process.platform, process.arch),
   };
   const checker = new GitHubUpdateChecker(info.target);
+  app.addHook("preClose", (done) => {
+    checker.close();
+    done();
+  });
+  const check = options.checkForUpdates ?? (() => checker.check());
+  const updates = options.updateFile ? new StartupUpdates(options.updateFile, info.target) : null;
+
+  if (updates) {
+    let startup: Promise<void> | null = null;
+    app.addHook("onListen", (done) => {
+      startup = updates.start(check).catch((err: unknown) => {
+        app.log.warn({ err }, "Automatic update check failed");
+      }).finally(() => {
+        startup = null;
+      });
+      done();
+    });
+    app.get<{ Querystring: { wait?: string } }>("/api/updates", async (request, reply) => {
+      reply.header("Cache-Control", "no-store");
+      if (request.query.wait === "true") await startup;
+      const checking = startup !== null;
+      return { checking, ...await updates.status() };
+    });
+    app.post("/api/settings/updates", async (request, reply) => {
+      const parsed = updateSettingsSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({ error: "Choose whether to check for updates on startup." });
+      }
+      await updates.setEnabled(parsed.data.enabled);
+      return reply.code(204).send();
+    });
+  }
 
   app.get("/api/app", (_request, reply) => reply.header("Cache-Control", "no-store").send(info));
   app.post("/api/updates/check", async (_request, reply) => {
     reply.header("Cache-Control", "no-store");
     try {
-      return await (options.checkForUpdates?.() ?? checker.check());
+      const result = await check();
+      await updates?.recordResult(result).catch((err: unknown) => {
+        app.log.warn({ err }, "Could not save update check result");
+      });
+      return result;
     } catch (error) {
       if (!(error instanceof UpdateCheckError)) {
         throw error;

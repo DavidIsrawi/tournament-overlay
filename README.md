@@ -165,13 +165,18 @@ and refuses to replace or uninstall a running executable.
 
 ## Updates and saved settings
 
-Open **About & updates** in the dashboard (also available on the first-run token
-screen). It shows the installed application version, dashboard version, and
-server platform. **Check for updates** contacts the public GitHub stable-release
-endpoint only when requested; no GitHub account or token is needed. Successful
-checks are cached for five minutes. Offline errors and rate limits do not stop
-the broadcast. Prereleases and drafts are excluded, and a newer local version
-is never offered an older release as an upgrade.
+By default, the local server checks GitHub for a newer stable release when it
+starts, at most once every 24 hours. If a release is available, select **Update
+available** in the dashboard header or on the first-run screen to see the
+release notes, download, and installation steps. Update notices never appear in OBS.
+
+To opt out, open **About & updates** (or the **Update available** badge) and
+uncheck **Check GitHub for updates on startup**. You can still use **Check for
+updates** at any time. Manual checks reuse successful results for five minutes.
+No GitHub account or token is needed. Instances using the same settings file
+share the opt-out and the 24-hour limit. You can change the preference or check
+manually while a startup check runs. Failed attempts count toward the limit
+but keep the last successful result and never interrupt the broadcast.
 
 When available, the download action selects a native package for the running
 server's platform and architecture, not the browser's device. If no matching
@@ -201,8 +206,11 @@ By default, credentials and operator settings are outside the installation:
 | Linux | `$XDG_CONFIG_HOME/tournament-overlay/`, or `~/.config/tournament-overlay/` |
 
 `config.json` contains the StartGG token; `operator-state.json` contains the
-preview/live selections and presentation settings. Replacing the application
-does not replace these files. The Windows uninstaller preserves them.
+preview/live selections and presentation settings. `updates.json` stores the
+startup check preference, last attempt time, and cached release information.
+With a custom `CONFIG_FILE`, the update file is `<CONFIG_FILE>.updates.json`.
+Replacing the application does not replace these files. The Windows uninstaller
+preserves them.
 Custom `CONFIG_FILE` and `STATE_FILE` paths remain your responsibility; keep
 them outside any installation directory you replace.
 

@@ -256,6 +256,31 @@ summary:focus-visible {
   flex-shrink: 0;
 }
 
+.update-badge {
+  padding: 5px 9px;
+  color: var(--deep);
+  background: var(--sand);
+  border: 0;
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+
+.about-panel__automatic {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.about-panel__automatic input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--purple);
+}
+
 .about-panel {
   width: min(900px, calc(100% - 48px));
   margin: 24px auto;
