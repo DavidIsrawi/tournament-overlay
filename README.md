@@ -53,44 +53,43 @@ Open:
    If a phase has multiple groups, the first opens by default. Use **Group**
    to switch between them. Groups without an identifier appear as **Unnamed 1**,
    **Unnamed 2**, and so on.
-6. Select a set to preview, then press **Take live** to put it on air.
+6. Select a set to preview, then press **Go live** to put it on air.
 
 Browsing sets, phases, or another event never replaces the live scoreboard.
-**Take live** fetches the latest set details before switching; a failed fetch
-leaves the previous scene on air. Side swaps and overlay-design changes apply
-to the live output immediately.
+**Go live** fetches the latest scores before switching. If the fetch fails,
+the previous scene stays on air. Choose **Retry going live** to try again.
+Side swaps and overlay-design changes apply to the live output immediately.
 
 Loaded players without a reported score display `0` in the bracket, preview,
 and live overlay. Unresolved players keep a placeholder until they are known.
 
-The **Live output / Next set** desk stays above the bracket while you scroll,
+The **On air / Preview** desk stays above the bracket while you scroll,
 including on narrow screens. Event loading collapses after setup; open
 **Change event** to browse another event without replacing the live set.
-**Settings** groups broadcast controls, overlay appearance, and the OBS URL.
+The toolbar keeps **Swap sides** and **Auto-live** in reach. Open **Settings**
+to change the overlay design or player details, or to copy the OBS URL.
 On short windows, the broadcast desk scrolls as one viewport-bounded area so
 every setup control remains reachable. On taller windows, primary controls
 remain visible above the separately scrolling settings.
 
 - If the live scoreboard is hidden, **Show overlay** puts it back on air.
   Scores continue to update while it's hidden.
-- **Restore previous**, under **Settings**, fetches the previous selection before putting it
-  back on air. Failed restores leave the current output unchanged.
-- **Take live** and a successful restore reveal the scoreboard. If output is
+- **Go live** reveals the scoreboard. If output is
   already hidden, **Cancel transition** stops the switch and keeps it hidden.
 - Octagon, Split Neutral and SmashBowl display up to two player details: seed, pronouns, country,
   or social handle. The default is seed and pronouns. Missing details and details
   that cannot fit are omitted as a whole, never shown as clipped fragments.
-- **Auto-live next set**, under **Settings → Broadcast**, is off
+- **Auto-live** is off
   by default. Enable it and select an unfinished next set with both players
   resolved before the live set ends. When fresh StartGG data marks the live set
   completed, the dashboard shows a cancellable 10-second countdown. The server
   then fetches fresh next-set data before switching and saves the live scene.
   Scores alone do not trigger this action.
-- **Cancel auto-live**, manual Take live/Restore, hiding output, changing the
+- **Cancel auto-live**, **Go live**, hiding output, changing the
   event/phase/selected set, disabling the setting, and stale live data cancel the
   automatic transition. Completed or unresolved next sets are never taken
-  automatically. Failures are reported in Next set and can be retried manually.
-  Auto-live never interrupts an in-flight manual Take live or Restore. A failed
+  automatically. Preview reports failures. Choose **Go live** to retry a failed fetch.
+  Auto-live never interrupts a manual switch. A failed
   scene save remains visible even if auto-live was cancelled after the switch.
   The setting is saved, but countdowns are not resumed after restart or started
   for a live set that was already completed when restored.

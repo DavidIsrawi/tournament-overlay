@@ -172,28 +172,27 @@ wrapping for unfamiliar names instead of an ellipsis.
 ## Layout
 
 The dashboard begins with a compact application header and collapsible event
-setup, followed by a sticky full-width broadcast desk. Live output and the next
-set sit side by side, above the phase strip and full-width bracket. Each phase
+setup, followed by a sticky full-width broadcast desk. **On air** and **Preview**
+share equal space on either side of **Go live** above the bracket. Each phase
 has one named tab. A **Group** picker appears only when the active phase has
 multiple groups. Rounds stack vertically in chronological order with clear navy
 headers; sets wrap into a dense
 responsive grid so wheel, trackpad, keyboard, and touch follow the natural page
-axis. A disclosure beneath the desk contains immediate live actions, design and
-metadata settings, and OBS setup.
+axis. The toolbar beneath the player rows keeps **Swap sides**, **Auto-live**,
+and **Settings** visible.
 
-Below 1080px the desk's buttons move below their player names, not below the
-bracket. Live and next-set context stays side by side on narrow screens, with
-wrapping player names and a persistent Take live button. Below
-720px the header wraps and each round's set grid becomes one column. Expanded
+At 720px and below, **Go live** spans both columns beneath the scoreboards.
+Player names wrap and scores stay aligned across both sets. The header wraps
+and each round's set grid becomes one column. Expanded
 setup controls scroll within a bounded area so primary controls remain available.
 On viewports at most 600px tall, the whole broadcast desk becomes one
 viewport-bounded scroll area instead. This keeps the last setup controls
 reachable without trapping them beneath an independently scrolling panel.
 
-Auto-live next set is a disabled-by-default saved option in Settings / Broadcast.
+The dashboard saves the toolbar's **Auto-live** setting, which defaults to off.
 An observed live-set completion starts a 10-second countdown for the selected
 eligible next set; its status and Cancel auto-live action remain visible in
-Next set, outside the collapsed settings. Manual overrides, hidden output,
+Preview. Manual overrides, hidden output,
 changed selections, and stale live data cancel it. Failed fetches keep the
 current scene on air. A failed settings save reports that the new scene was
 not saved.
@@ -250,13 +249,14 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 
 - **Set cards:** warm paper, subtle fleck material, left state rail, and asymmetric corners. Selected cards add a purple outline; completed cards use teal on the state rail.
 - **Broadcast desk:** Raised Navy with a restrained diagonal texture and brass
-  bottom edge. Live output comes first, separated from Next set by a quiet rule.
-- **Preview and live scene:** Chart Sand **Take live** fetches current data before
+  bottom edge. A filled green dot and darker navy mark the on-air set. Preview
+  uses an outlined dot and muted sand (`#d6c8b1`) and teal (`#aebfbe`) plates.
+  Both sides use 17px names and 18px scores, with smaller sponsor prefixes.
+  Round names (14px) take priority over event names and timestamps (12px).
+- **Preview and live scene:** Chart Sand **Go live** fetches current data before
   replacing the output. Set-card selection only updates Preview; **On air**,
   **Hidden**, and **Disconnected** labels make output state explicit. **Show overlay**
-  appears only for hidden output. Restore previous remains in **Settings**.
-  Settings uses three compact groups: Broadcast, Appearance, and OBS source.
-  Broadcast keeps Swap sides, Restore previous, and Auto-live next set together;
+  appears only for hidden output. **Settings** groups Appearance and OBS source.
   Appearance combines design selection and player details with one
   **Applies live** cue. Instructions stay short and controls remain reachable
   in the bounded settings scroller on narrow or short viewports.

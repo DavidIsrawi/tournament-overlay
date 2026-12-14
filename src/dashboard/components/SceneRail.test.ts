@@ -52,6 +52,7 @@ function render(state: ServerState, pendingCommands: readonly PendingCommand[] =
     connected,
     send: () => true,
     error: null,
+    failedCommand: null,
     dismissError: () => {},
   }));
 }
@@ -61,6 +62,7 @@ function renderDashboard(state: ServerState): string {
     state,
     socketStatus: "connected",
     error: null,
+    failedCommand: null,
     animationEvents: [],
     pendingCommands: [],
     upgradeRequired: false,
@@ -149,13 +151,30 @@ describe("broadcast controls", () => {
   it("distinguishes live output from preview and labels immediate controls", () => {
     const html = render(scene());
     expect(html).toContain('aria-label="Broadcast controls"');
-    expect(html.indexOf("Live output")).toBeLessThan(html.indexOf("Next set"));
+    expect(html).toContain('id="live-title">On air</h2>');
+    expect(html).toContain('id="preview-title">Preview</h2>');
+    expect(html).toContain("Already on air");
     expect(html).toContain("Applies live");
-    expect(html).toContain("Changes apply live. Restore fetches fresh data first.");
+    expect(html).toContain("Swap player sides on the live overlay and preview");
     expect(html).not.toContain("Hide overlay");
     expect(html).not.toContain("Show overlay");
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Already live<\/button>/);
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Restore previous<\/button>/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Go live<\/button>/);
+  });
+
+  it("distinguishes sponsor segments from player names without splitting a literal pipe", () => {
+    const state = scene();
+    const html = render({
+      ...state,
+      overlay: {
+        ...state.overlay,
+        players: [
+          { ...state.overlay.players[0]!, prefix: "OUT", displayName: "PSK | WaKa" },
+          { ...state.overlay.players[1]!, displayName: "A|B" },
+        ],
+      },
+    });
+    expect(html).toContain("<small>OUT | PSK | </small>WaKa");
+    expect(html).toContain("<strong>A|B</strong>");
   });
 
   it("allows taking the same set when hidden and offers an explicit show action", () => {
@@ -164,16 +183,17 @@ describe("broadcast controls", () => {
       ...state,
       operator: { ...state.operator, presentation: { ...state.operator.presentation, overlayVisible: false } },
     });
-    expect(html).toContain(">Hidden</span>");
+    expect(html).toContain(">Hidden</h2>");
     expect(html).toContain(">Show overlay</button>");
-    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Take live<\/button>/);
-    expect(html).toContain(">Take live</button>");
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Go live<\/button>/);
+    expect(html).toContain(">Go live</button>");
   });
 
   it("does not offer to hide the output while a take is pending", () => {
     const html = render(scene(), [{ commandId: "take-1", type: "live.take" }]);
     expect(html).not.toContain("Hide overlay");
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Taking live…<\/button>/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Going live…<\/button>/);
+    expect(html).toContain("Refreshing scores…");
   });
 
   it.each(["live.take", "live.restore"] as const)("keeps cancellation available for a hidden %s", (type) => {
@@ -189,9 +209,11 @@ describe("broadcast controls", () => {
 
   it("disables live-changing controls while disconnected", () => {
     const html = render(scene(), [], false);
-    expect(html).toContain(">Disconnected</span>");
+    expect(html).toContain(">Disconnected</h2>");
     expect(html).not.toContain("Hide overlay");
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Swap sides<\/button>/);
+    expect(html).not.toContain("Ready to broadcast");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:<[^>]+>)*Swap sides<\/button>/);
+    expect(html).toMatch(/role="switch"[^>]*disabled=""/);
   });
 
   it("limits metadata to two selections without disabling their removal", () => {
@@ -207,7 +229,6 @@ describe("broadcast controls", () => {
     expect(html.indexOf('aria-label="Broadcast controls"')).toBeLessThan(html.indexOf('<main class="bracket"'));
     expect(html).not.toContain('class="event-loader"');
     expect(html).toContain("Change event");
-    expect(html).not.toContain("Only Take live changes the broadcast");
   });
 
   it("does not call an empty preview already live", () => {
@@ -218,9 +239,10 @@ describe("broadcast controls", () => {
       operator: { ...state.operator, selectedSetId: null, liveSelection: null },
       overlay: { ...state.overlay, setId: null, players: [null, null], status: "empty" },
     });
-    expect(html).not.toContain("Already live");
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Take live<\/button>/);
-    expect(html).toContain(">No set</span>");
+    expect(html).not.toContain("Already on air");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Go live<\/button>/);
+    expect(html).toContain("Select a set from the bracket");
+    expect(html).toContain(">No set</h2>");
   });
 
   it("keeps command failures inside the persistent broadcast controls", () => {
@@ -230,16 +252,36 @@ describe("broadcast controls", () => {
       connected: true,
       send: () => true,
       error: "The previous set could not be loaded.",
+      failedCommand: { type: "live.restore" },
       dismissError: () => {},
     }));
     expect(html).toContain('role="alert"');
     expect(html).toContain("The previous set could not be loaded.");
-    expect(html.indexOf('role="alert"')).toBeLessThan(html.indexOf('class="scene__desk"'));
+    expect(html.indexOf('role="alert"')).toBeLessThan(html.indexOf('id="live-title"'));
+  });
+
+  it("offers a retry only for the preview that failed to go live", () => {
+    const state = scene();
+    const next = fixtureSet("match-two");
+    const event = { ...state.event!, phaseGroups: [{ ...state.event!.phaseGroups[0]!, sets: [next] }] };
+    const withFailure = (setId: string) => renderToStaticMarkup(createElement(SceneRail, {
+      state: { ...state, event, operator: { ...state.operator, selectedSetId: next.id } },
+      pendingCommands: [],
+      connected: true,
+      send: () => true,
+      error: "Scores unavailable",
+      failedCommand: { type: "live.take", eventId: event.id, setId },
+      dismissError: () => {},
+    }));
+    expect(withFailure(next.id)).toContain(">Retry going live</button>");
+    expect(withFailure(next.id)).not.toContain("Ready to broadcast");
+    expect(withFailure("other")).toContain(">Go live</button>");
+    expect(withFailure("other")).toContain("Ready to broadcast");
   });
 
   it("keeps auto-live opt-in and explains provider-confirmed completion", () => {
     const html = render(scene());
-    expect(html).toContain("Auto-live next set");
+    expect(html).toContain('role="switch"');
     expect(html).toContain("StartGG marks the");
     expect(html).toContain("cancellable 10-second countdown");
     expect(html).toContain('aria-describedby="auto-take-help"');
@@ -259,21 +301,20 @@ describe("broadcast controls", () => {
       operator: { ...state.operator, selectedSetId: next.id, autoTakeEnabled: true },
     };
     const html = render(configured);
-    expect(html.indexOf("Auto-live on")).toBeLessThan(html.indexOf('class="scene-settings"'));
+    expect(html).toMatch(/role="switch"[^>]*checked=""/);
+    expect(html).toContain("Ready to broadcast");
     expect(renderDashboard(configured)).toContain("Auto-live takes it on air after a 10-second countdown.");
   });
 
-  it("groups every setting under a single Settings disclosure with concise live cues", () => {
+  it("keeps immediate actions outside collapsed appearance and OBS settings", () => {
     const html = render(scene());
-    expect(html).toContain("<summary>Settings</summary>");
-    expect(html).not.toContain("Live controls");
-    expect(html).not.toContain("Automatic transitions");
-    expect(html).toContain('aria-label="Broadcast settings"');
-    expect(html).toContain('aria-label="Appearance settings"');
-    expect(html).toContain('aria-label="OBS source settings"');
-    expect(html).toContain(">Swap sides</button>");
-    expect(html).toContain(">Restore previous</button>");
-    expect(html).toContain("Auto-live next set");
+    const [toolbar, settings] = html.split('<div id="scene-settings" hidden="">');
+    expect(toolbar).toContain('aria-expanded="false" aria-controls="scene-settings"');
+    expect(toolbar).toContain(">Swap sides</button>");
+    expect(html).not.toContain("Restore previous");
+    expect(toolbar).toContain('role="switch"');
+    expect(settings).toContain('aria-label="Appearance settings"');
+    expect(settings).toContain('aria-label="OBS source settings"');
     expect(html).toContain(">Octagon</button>");
     expect(html).toContain(">Minimal</button>");
     expect(html).toContain(">Split Neutral</button>");
@@ -289,9 +330,9 @@ describe("broadcast controls", () => {
       ...scene(),
       autoTake: { status: "countdown", eventId: "event-1", setId: "match-two", takeAt: new Date(Date.now() + 10_000).toISOString() },
     });
-    expect(html).toContain("Next set goes live in 10s.");
+    expect(html).toContain("Going live in 10s");
     expect(html).toContain("Cancel auto-live");
-    expect(html.indexOf("Cancel auto-live")).toBeLessThan(html.indexOf('class="scene-settings"'));
+    expect(html.indexOf("Cancel auto-live")).toBeLessThan(html.indexOf('id="scene-settings"'));
   });
 
   it("keeps cancellation available while automatically fetching", () => {
@@ -299,15 +340,15 @@ describe("broadcast controls", () => {
       ...scene(),
       autoTake: { status: "taking", eventId: "event-1", setId: "match-two", takeAt: new Date().toISOString() },
     });
-    expect(html).toContain("Automatically fetching the next set");
+    expect(html).toContain("Refreshing scores…");
     expect(html).toContain(">Cancel auto-live</button>");
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Cancel auto-live<\/button>/);
     expect(html).not.toContain("Hide overlay");
   });
 
   it("shows automatic failures as an explicit dismissible alert", () => {
-    const html = render({ ...scene(), autoTake: { status: "error", message: "Automatic Take live failed." } });
-    expect(html).toContain('role="alert">Automatic Take live failed.');
+    const html = render({ ...scene(), autoTake: { status: "error", message: "Auto-live failed." } });
+    expect(html).toContain('role="alert">Auto-live failed.');
     expect(html).toContain("Dismiss auto-live error");
   });
 });

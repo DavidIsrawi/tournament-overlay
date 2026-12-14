@@ -22,9 +22,9 @@ One normalized scene powers the operator dashboard and the Octagon, Minimal, Spl
 
 The server, dashboard, and OBS browser source run on one operator machine. Operators browse phase groups and rounds, preview a set, explicitly take it live, monitor bracket and live-set freshness independently, adjust presentation side order, and leave the overlay URL open in OBS. Browsing never replaces the on-air set.
 
-Live output and the next set remain visible in a sticky broadcast desk while
-the bracket scrolls. Immediate presentation controls are explicitly labeled.
-Operators can show a hidden scoreboard or restore the previous live selection.
+The sticky broadcast desk keeps **On air** and **Preview** visible while the
+bracket scrolls. Operators can switch sets with **Go live**, show a hidden
+scoreboard, or swap sides from the desk.
 The series overlays prioritize complete names, scores, and
 round context over optional player details.
 

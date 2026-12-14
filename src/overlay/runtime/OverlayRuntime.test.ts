@@ -26,6 +26,7 @@ afterEach(() => {
 
 function socketState(state: ServerState | null, upgradeRequired: boolean): void {
   vi.mocked(useTournamentSocket).mockReturnValue({
+    failedCommand: null,
     state,
     socketStatus: "disconnected",
     error: null,

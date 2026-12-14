@@ -25,7 +25,7 @@ describe("CommandTracker", () => {
     tracker.begin("swap", { type: "presentation.swap" });
     tracker.fail("refresh", "Provider offline");
     tracker.acknowledge("swap");
-    expect(tracker.error).toBe("Provider offline");
+    expect(tracker.error?.message).toBe("Provider offline");
     tracker.begin("retry", { type: "refresh" });
     tracker.acknowledge("retry");
     expect(tracker.error).toBeNull();
@@ -37,9 +37,9 @@ describe("CommandTracker", () => {
     tracker.begin("swap", { type: "presentation.swap" });
     tracker.disconnect();
     expect(tracker.pending).toEqual([]);
-    expect(tracker.error).toContain("before confirmation");
+    expect(tracker.error?.message).toContain("before confirmation");
     tracker.acknowledge("swap");
-    expect(tracker.error).toContain("before confirmation");
+    expect(tracker.error?.message).toContain("before confirmation");
     tracker.dismissError();
     expect(tracker.error).toBeNull();
   });
@@ -49,12 +49,15 @@ describe("CommandTracker", () => {
     tracker.begin("refresh", { type: "refresh" });
     tracker.fail("refresh", "Offline");
     tracker.reconcileBracket("stale");
-    expect(tracker.error).toBe("Offline");
+    expect(tracker.error?.message).toBe("Offline");
     tracker.reconcileBracket("fresh");
     expect(tracker.error).toBeNull();
     tracker.begin("take", { type: "live.take", eventId: "event", setId: "set" });
     tracker.fail("take", "Cannot load the next set");
     tracker.reconcileBracket("fresh");
-    expect(tracker.error).toBe("Cannot load the next set");
+    expect(tracker.error).toEqual({
+      message: "Cannot load the next set",
+      command: { type: "live.take", eventId: "event", setId: "set" },
+    });
   });
 });
