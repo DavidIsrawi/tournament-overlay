@@ -74,7 +74,7 @@ remain visible above the separately scrolling settings.
 - **Take live** and a successful restore reveal the scoreboard. Hiding the
   overlay cancels an in-flight take or restore so it cannot unexpectedly reappear.
   If output is already hidden, **Cancel transition** keeps it hidden.
-- Octagon displays up to two selected player details: seed, pronouns, country,
+- Octagon, Split Neutral and SmashBowl display up to two player details: seed, pronouns, country,
   or social handle. The default is seed and pronouns. Missing details and details
   that cannot fit are omitted as a whole, never shown as clipped fragments.
 - **Auto-live next set**, under **Settings → Broadcast**, is off
@@ -265,12 +265,18 @@ version flag to run every check without changing or pushing anything.
 4. Set width to `1920` and height to `1080`.
 5. Enable **Refresh browser when scene becomes active** if desired.
 
-The page background is transparent. The overlay reconnects automatically and receives a complete snapshot after reconnecting; it never contacts StartGG directly. Choose **Octagon** or **Minimal** under **Settings → Appearance** and the existing OBS source switches immediately. To pin a source to one design, add `?template=octagon` or `?template=minimal` to its URL. Hide/show applies to both designs, including pinned sources.
+The page background is transparent. The overlay reconnects automatically and receives a complete snapshot after reconnecting; it never contacts StartGG directly.
 
-Octagon keeps player scores and round context at the top, with the purple
-tournament/event bar in the bottom-left corner. Tournament and bracket titles
+Choose **Octagon**, **Minimal**, **Split Neutral**, or **SmashBowl** under
+**Settings → Appearance** to switch the existing OBS source immediately. To pin a
+source to one design, append `?template=octagon`, `?template=minimal`,
+`?template=split-neutral`, or `?template=smashbowl` to its URL. Hide/show applies
+to all designs, including pinned sources.
+
+Octagon, Split Neutral and SmashBowl keep player scores and round context at the
+top, with the tournament/event bar in the bottom-left corner. Tournament and bracket titles
 occupy separate lines in a 256px-wide, 64px-high plate on the 1920x1080 canvas.
-The width and 18px/17px text sizes match the top-left round plate. It stays left
+The width matches the top-left round plate. It stays left
 of the character HUD and away from centered player cameras in the reference
 stream layout. Each title is ellipsized independently when needed. Standard
 round names use `WR 2`, `LR 3`, `Winners Quarters`/`Losers Quarters`,
@@ -319,7 +325,7 @@ its allocated resources instead of leaving a second background poller running.
 Clients connect to `/ws` and identify themselves:
 
 ```json
-{"type":"client.hello","appVersion":"<installed package version>","protocolVersion":7,"client":"dashboard"}
+{"type":"client.hello","appVersion":"<installed package version>","protocolVersion":9,"client":"dashboard"}
 ```
 
 The server answers with the complete current state:
@@ -356,7 +362,8 @@ operation may already have changed the live scene.
 Use `{"type":"overlay.visibility","visible":false}` to hide output, or
 `{"type":"live.restore"}` to fetch and restore the previous live selection.
 `{"type":"presentation.metadata","fields":["seed","pronouns"]}` selects up to
-two distinct Octagon detail fields; the other choices are `country` and `social`.
+two distinct player detail fields; the other choices are `country` and `social`.
+Minimal does not display player details.
 The state carries separate `connection` (bracket) and `liveConnection`
 (broadcast set) freshness. All messages are validated against the shared Zod
 contracts. Reconnect uses bounded exponential delay and always resynchronizes

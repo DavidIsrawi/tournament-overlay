@@ -215,7 +215,9 @@ describe("broadcast controls", () => {
     expect(html).toContain("Auto-live next set");
     expect(html).toContain(">Octagon</button>");
     expect(html).toContain(">Minimal</button>");
-    expect(html).toContain("Player details (Octagon)");
+    expect(html).toContain(">Split Neutral</button>");
+    expect(html).toContain(">SmashBowl</button>");
+    expect(html).toContain("Player details");
     expect(html).toContain(">Copy URL</button>");
     expect(html).toContain(">Open overlay</a>");
     expect(html.match(/Applies live/g)).toHaveLength(1);

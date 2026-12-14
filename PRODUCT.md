@@ -16,7 +16,7 @@ Tournament Overlay is a focused, read-only tournament dashboard and OBS scoreboa
 
 ## Positioning
 
-One normalized scene powers both an information-dense operator surface and a broadcast-specific Octagon overlay, while provider adapters keep the product independent of StartGG-specific response shapes.
+One normalized scene powers the operator dashboard and the Octagon, Minimal, Split Neutral and SmashBowl overlays. Provider adapters keep the product independent of StartGG-specific response shapes.
 
 ## Operating Context
 
@@ -25,7 +25,7 @@ The server, dashboard, and OBS browser source run on one operator machine. Opera
 Live output and the next set remain visible in a sticky broadcast desk while
 the bracket scrolls. Immediate presentation controls are explicitly labeled.
 Operators can hide output without losing the current set and safely restore
-the previous live selection. Octagon prioritizes complete names, scores, and
+the previous live selection. The series overlays prioritize complete names, scores, and
 round context over optional player details.
 
 An optional, disabled-by-default automatic transition takes the selected next
@@ -59,6 +59,10 @@ Saved settings survive restart, but pending countdowns do not.
 ## Brand Commitments
 
 The Octagon overlay preserves the supplied nautical identity: deep navy framing, sand-colored printed plates, brass fittings, purple and teal player accents, helm/crest geometry, anchor and tentacle motifs, and deliberate score motion. The dashboard borrows this language selectively without sacrificing scanability.
+
+Split Neutral pairs a meteor strike with Earth's blue horizon. SmashBowl uses a
+vintage alley marquee and a blue bowling ball with the series lettering. Both
+preserve Octagon's information, reading order, and fallbacks.
 
 ## Evidence on Hand
 

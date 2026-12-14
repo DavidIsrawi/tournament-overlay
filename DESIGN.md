@@ -125,7 +125,28 @@ The palette feels like a night-blue chart case opened over warm event paperwork,
 
 - **Healthy** (`#2c775a`), **Warning** (`#a76a1b`), and **Danger** (`#a23b42`) always pair with explicit text.
 
-**The Side Identity Rule.** Purple is port/player one; teal is starboard/player two. Do not swap those meanings to decorate unrelated state.
+**The Side Identity Rule.** Octagon and SmashBowl use purple for port/player one
+and teal for starboard/player two. Split Neutral uses meteor orange on the left
+and Earth blue on the right. Colors stay with the side when players swap.
+
+### Series overlays
+
+All three tournament series share the same scoreboard geometry, field order,
+name fitting, and fallback labels. The artwork and score motion belong to each
+series and stay out of the gameplay area. Both new designs cut directly to the
+new state with reduced motion.
+
+- **Split Neutral:** A meteor crosses the Earth crest. Dark navy plates
+  (`#182445`) carry cream names (`#FFFAE9`). Orange (`#FF9740`) and blue
+  (`#60CEFF`) trails lead to brighter score faces (`#FFAF4A`, `#71DBFF`).
+  Center digits on the bright face, excluding the bevel. A spark travels to the
+  changed score, hits at 160ms and clears by 420ms. On a new set, the plates
+  move 16px inward over 220ms while the crest stays fixed.
+- **SmashBowl:** Cream lane signs (`#FFF3D7`) frame a solid blue ball
+  (`#505AC0`) with the Smash Bowl lettering. A cherry arrow (`#E8484F`) and
+  gold bulbs (`#FFBC4B`) recall the alley marquee. The score changes immediately
+  and three lamps light from bottom to top over 320ms. A new set lights the
+  round arrow once from left to right over 240ms.
 
 ## Typography
 
@@ -143,7 +164,7 @@ The palette feels like a night-blue chart case opened over warm event paperwork,
 - **Label** (900, `10-11px`, `0.07-0.09em`, uppercase): phase, round, connection, and set status.
 
 **The Player Name Rule.** Player names receive the strongest type weight. Sponsor
-prefixes shrink or disappear before names are shortened. Octagon shows at most
+prefixes shrink or disappear before names are shortened. Series overlays show at most
 two selected metadata fields; missing or oversized details are omitted whole,
 not clipped. Common round names use deliberate broadcast abbreviations, with
 wrapping for unfamiliar names instead of an ellipsis.
