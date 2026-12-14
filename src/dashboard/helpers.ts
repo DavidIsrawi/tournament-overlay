@@ -1,5 +1,6 @@
 import type {
   ConnectionState,
+  NormalizedPhaseGroup,
   NormalizedSet,
 } from "../shared/contracts.ts";
 
@@ -18,6 +19,41 @@ export interface ConnectionNotice {
   readonly title: string;
   readonly tone: StatusTone;
   readonly variant: "error" | "warning";
+}
+
+function labelChoices<T extends { readonly name: string }>(choices: readonly T[]) {
+  // Reserve provider labels before assigning names to missing or duplicate entries.
+  const reserved = new Set(choices.map(({ name }) => name.trim()));
+  const counts = new Map<string, number>();
+  return choices.map((choice) => {
+    const name = choice.name.trim();
+    if (name && !counts.has(name)) {
+      counts.set(name, 1);
+      return { ...choice, label: name };
+    }
+
+    let count = counts.get(name) ?? 0;
+    let label: string;
+    do {
+      count += 1;
+      label = name ? `${name} (${String(count)})` : `Unnamed ${String(count)}`;
+    } while (reserved.has(label));
+    reserved.add(label);
+    counts.set(name, count);
+    return { ...choice, label };
+  });
+}
+
+export function buildBracketPhases(groups: readonly NormalizedPhaseGroup[]) {
+  // Older snapshots only carry the phase name.
+  const phases = Map.groupBy(groups, (group) =>
+    group.phaseId === undefined ? `name:${group.phaseName}` : `id:${group.phaseId}`,
+  );
+  return labelChoices(Array.from(phases, ([id, members]) => ({
+    id,
+    name: members[0]?.phaseName ?? "",
+    groups: labelChoices(members),
+  })));
 }
 
 export function formatTime(value: string | null): string {

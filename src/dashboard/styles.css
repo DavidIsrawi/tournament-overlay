@@ -445,8 +445,7 @@ summary:focus-visible {
 }
 
 .phase-tabs {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
   align-items: center;
   gap: 20px;
   min-height: 64px;
@@ -455,27 +454,34 @@ summary:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 
-.phase-tabs > span {
-  color: var(--ink-muted);
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+.phase-tabs .filter-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  max-width: 40%;
 }
 
-.phase-tabs > div {
+.phase-tabs .filter-field > span {
+  margin: 0;
+}
+
+.phase-tabs select {
+  min-width: 0;
+}
+
+.phase-tabs__choices {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
-  overflow-x: auto;
-  padding: 3px;
 }
 
-.phase-tabs > div button {
-  min-height: 38px;
-  padding: 0 13px;
+.phase-tabs__choices button {
+  min-height: 42px;
+  padding: 4px 12px;
   color: var(--ink-muted);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   background: transparent;
   border: 0;
   border-bottom: 3px solid transparent;
@@ -483,12 +489,22 @@ summary:focus-visible {
   cursor: pointer;
 }
 
-.phase-tabs > div button[aria-current="page"] {
+.phase-tabs__choices button:hover:not(:disabled),
+.phase-tabs__choices button[aria-current="page"] {
   color: var(--purple);
+}
+
+.phase-tabs__choices button[aria-current="page"] {
   border-bottom-color: var(--purple);
+  cursor: default;
+}
+
+.phase-tabs__choices button:disabled {
+  cursor: not-allowed;
 }
 
 .phase-tabs small {
+  display: inline-block;
   margin-left: 7px;
   padding: 2px 6px;
   color: var(--deep);
@@ -498,6 +514,7 @@ summary:focus-visible {
 
 .button--refresh {
   min-width: 116px;
+  margin-left: auto;
   color: var(--deep);
   background: #fff;
   border-color: var(--line);
@@ -718,6 +735,10 @@ summary:focus-visible {
 .scene-preview {
   padding-left: 32px;
   border-left: 1px solid #727a8f;
+}
+
+.scene-live:not(:has(> .button)) .scene__players {
+  grid-column: 1 / -1;
 }
 
 .scene__desk section > .button {
@@ -1333,17 +1354,29 @@ summary:focus-visible {
   }
 
   .phase-tabs {
-    grid-template-columns: 1fr auto;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
     padding-inline: 16px;
   }
 
-  .phase-tabs > span {
-    display: none;
+  .phase-tabs__choices {
+    flex-basis: 100%;
   }
 
-  .phase-tabs > div {
-    grid-column: 1;
-    grid-row: 1;
+  .phase-tabs__choices button {
+    padding-inline: 6px;
+  }
+
+  .phase-tabs .filter-field {
+    display: block;
+    flex: 1 1 120px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .phase-tabs .filter-field > span {
+    margin-bottom: 5px;
   }
 
   .bracket {

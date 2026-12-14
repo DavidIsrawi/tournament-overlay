@@ -49,7 +49,11 @@ Open:
    development, you can instead copy `.env.example` to `.env` and set
    `STARTGG_API_TOKEN`.
 4. In the dashboard, choose **StartGG**, enter an event URL or slug, and load it.
-5. Select a set to preview, then press **Take live** to put it on air.
+5. Choose a phase by name. Repeated names get a number, such as **Pools (2)**.
+   If a phase has multiple groups, the first opens by default. Use **Group**
+   to switch between them. Groups without an identifier appear as **Unnamed 1**,
+   **Unnamed 2**, and so on.
+6. Select a set to preview, then press **Take live** to put it on air.
 
 Browsing sets, phases, or another event never replaces the live scoreboard.
 **Take live** fetches the latest set details before switching; a failed fetch
@@ -67,13 +71,12 @@ On short windows, the broadcast desk scrolls as one viewport-bounded area so
 every setup control remains reachable. On taller windows, primary controls
 remain visible above the separately scrolling settings.
 
-- **Hide overlay** makes the OBS source transparent without discarding the live
-  set or stopping score updates. **Show overlay** reveals the current scoreboard.
+- If the live scoreboard is hidden, **Show overlay** puts it back on air.
+  Scores continue to update while it's hidden.
 - **Restore previous**, under **Settings**, fetches the previous selection before putting it
   back on air. Failed restores leave the current output unchanged.
-- **Take live** and a successful restore reveal the scoreboard. Hiding the
-  overlay cancels an in-flight take or restore so it cannot unexpectedly reappear.
-  If output is already hidden, **Cancel transition** keeps it hidden.
+- **Take live** and a successful restore reveal the scoreboard. If output is
+  already hidden, **Cancel transition** stops the switch and keeps it hidden.
 - Octagon, Split Neutral and SmashBowl display up to two player details: seed, pronouns, country,
   or social handle. The default is seed and pronouns. Missing details and details
   that cannot fit are omitted as a whole, never shown as clipped fragments.

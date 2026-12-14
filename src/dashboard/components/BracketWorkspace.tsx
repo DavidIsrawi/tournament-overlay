@@ -66,10 +66,12 @@ function AnchorIcon(): ReactNode {
 
 export function BracketWorkspace({
   state,
+  phaseLabel,
   send,
   disabled,
 }: {
   readonly state: ServerState;
+  readonly phaseLabel: string;
   readonly send: (command: ClientCommand) => boolean;
   readonly disabled: boolean;
 }): ReactNode {
@@ -91,7 +93,7 @@ export function BracketWorkspace({
     <main className="bracket">
       <div className="bracket__tools">
         <div>
-          <h1>{group?.phaseName ?? "Bracket"}</h1>
+          <h1>{phaseLabel}</h1>
           <p>
             {state.operator.autoTakeEnabled
               ? "Select the next set before the live set ends. Auto-live takes it on air after a 10-second countdown."
@@ -147,7 +149,7 @@ export function BracketWorkspace({
           <p>Clear the search or choose the other set-state filter.</p>
         </div>
       ) : (
-        <div className="rounds" aria-label={`${group.phaseName} bracket`}>
+        <div className="rounds" aria-label={`${phaseLabel} bracket`}>
           {rounds.map((round) => (
             <section className="round" key={round.name}>
               <header>
