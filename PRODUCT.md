@@ -44,8 +44,9 @@ Saved settings survive restart, but pending countdowns do not.
 - The first release is a local single-operator tool, not a hosted multi-user service.
 - The product targets single-stream tournaments; independent multi-stream outputs
   are out of scope.
-- Native release packages and portable archives include the runtime. Updates are
-  checked only on operator request and are installed manually between broadcasts.
+- Native release packages and portable archives include the runtime. The server
+  checks for stable releases at startup at most once every 24 hours by default.
+  Operators can opt out, check manually, and install between broadcasts.
 - The macOS app uses a native launcher: reopening it opens the current dashboard,
   while its Quit action stops the owned local server.
 - Credentials and versioned operator settings stay outside the installation;

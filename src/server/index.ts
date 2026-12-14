@@ -41,6 +41,9 @@ async function main(): Promise<void> {
     environment.CONFIG_FILE === undefined
       ? resolve(userConfigDirectory, "config.json")
       : resolveRuntimePath(environment.CONFIG_FILE);
+  const updateFile = environment.CONFIG_FILE === undefined
+    ? resolve(userConfigDirectory, "updates.json")
+    : `${configFile}.updates.json`;
   const stateFile =
     environment.STATE_FILE === undefined
       ? resolve(userConfigDirectory, "operator-state.json")
@@ -70,7 +73,7 @@ async function main(): Promise<void> {
         await localConfigStore.saveStartGgToken(token);
         service.replaceProvider(new StartGgProvider(token));
       },
-    }),
+    }, { updateFile }),
     onReady: (app) => {
       const dashboardUrl = `http://127.0.0.1:${String(environment.PORT)}/`;
       app.log.info(

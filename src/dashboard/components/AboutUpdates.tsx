@@ -1,23 +1,32 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { z } from "zod";
 import {
   APP_VERSION,
   RELEASES_URL,
   appInfoSchema,
-  updateCheckSchema,
   type AppInfo,
-  type UpdateCheck,
 } from "../../shared/app-info.ts";
+import type { useUpdates } from "../useUpdates.ts";
 
-const errorSchema = z.object({ error: z.string() });
+function installationSteps(platform: string): string {
+  switch (platform) {
+    case "darwin":
+      return "Choose Quit Tournament Overlay from the app or Dock menu. Open the DMG and drag Tournament Overlay into Applications, replacing the old app.";
+    case "win32":
+      return "Stop Tournament Overlay, then run the new Windows installer. You don't need to uninstall first.";
+    case "linux":
+      return "Press Ctrl+C in the terminal running Tournament Overlay. Extract the entire archive into a new folder and run ./TournamentOverlay from there.";
+    default:
+      return "Quit Tournament Overlay and install the complete package for your computer.";
+  }
+}
 
-export function AboutUpdates({ onClose }: { readonly onClose: () => void }): ReactNode {
+export function AboutUpdates({ updates, onClose }: {
+  readonly updates: ReturnType<typeof useUpdates>;
+  readonly onClose: () => void;
+}): ReactNode {
+  const { enabled, pending, result, error, settingsError, saveEnabled, check } = updates;
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [infoError, setInfoError] = useState<string | null>(null);
-  const [result, setResult] = useState<UpdateCheck | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [checking, setChecking] = useState(false);
-  const checkController = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -41,43 +50,9 @@ export function AboutUpdates({ onClose }: { readonly onClose: () => void }): Rea
       }
     };
     void load();
-    return () => {
-      controller.abort();
-      checkController.current?.abort();
-    };
+    return () => controller.abort();
   }, []);
 
-  const check = async (): Promise<void> => {
-    const controller = new AbortController();
-    checkController.current = controller;
-    setChecking(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/updates/check", {
-        method: "POST",
-        signal: controller.signal,
-        cache: "no-store",
-      });
-      const input: unknown = await response.json();
-      if (!response.ok) {
-        const parsed = errorSchema.safeParse(input);
-        throw new Error(parsed.success ? parsed.data.error : "Updates could not be checked. Try again later.");
-      }
-      const parsed = updateCheckSchema.safeParse(input);
-      if (!parsed.success) {
-        throw new Error("The update information could not be read. Open the releases page instead.");
-      }
-      setResult(parsed.data);
-    } catch (requestError) {
-      if (!controller.signal.aborted) {
-        setError(requestError instanceof Error ? requestError.message : "Updates could not be checked.");
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setChecking(false);
-      }
-    }
-  };
   const platform = info?.target === "macos-arm64" ? "macOS / Apple Silicon"
     : info?.target === "macos-x64" ? "macOS / Intel"
       : info?.target === "windows-x64" ? "Windows / x64"
@@ -98,18 +73,27 @@ export function AboutUpdates({ onClose }: { readonly onClose: () => void }): Rea
         {platform !== null && <div><dt>Package platform</dt><dd>{platform}</dd></div>}
       </dl>
       {infoError !== null && <p className="about-panel__error" role="alert">{infoError}</p>}
-      <p>
-        Check for stable releases when you choose. No GitHub account is needed.
-        Nothing is downloaded, installed, or restarted automatically.
-      </p>
+      {enabled !== null && (
+        <label className="about-panel__automatic">
+          <input
+            type="checkbox"
+            checked={enabled}
+            disabled={pending !== null}
+            onChange={(event) => void saveEnabled(event.currentTarget.checked)}
+          />
+          Check GitHub for updates on startup (at most once every 24 hours)
+        </label>
+      )}
+      {settingsError !== null && <p className="about-panel__error" role="alert">{settingsError}</p>}
+      <p>No GitHub account needed. You decide when to download and install updates.</p>
       <div className="about-panel__actions">
         <button
           type="button"
           className="button button--primary"
-          disabled={checking || info === null}
+          disabled={pending !== null || info === null}
           onClick={() => void check()}
         >
-          {checking ? "Checking GitHub..." : "Check for updates"}
+          {pending === "startup" ? "Loading update status..." : pending === "check" ? "Checking GitHub..." : "Check for updates"}
         </button>
         <a href={RELEASES_URL} target="_blank" rel="noreferrer">All releases</a>
       </div>
@@ -122,7 +106,7 @@ export function AboutUpdates({ onClose }: { readonly onClose: () => void }): Rea
                 : result.status === "current" ? "You have the latest stable release"
                   : "This installation is newer than the latest stable release"}
             </h3>
-            <p>Last successful check: {new Date(result.checkedAt).toLocaleString()}. Successful checks are cached for five minutes.</p>
+            <p>Last successful check: {new Date(result.checkedAt).toLocaleString()}</p>
           </>
         )}
       </div>
@@ -131,7 +115,7 @@ export function AboutUpdates({ onClose }: { readonly onClose: () => void }): Rea
           {result.status === "available" && (
             result.download === null
               ? <p>No matching native package was listed for this runtime. Choose a compatible package on the release page.</p>
-              : <a className="button button--load" href={result.download.url}>
+              : platform !== null && <a className="button button--load" href={result.download.url}>
                 Download for {platform}
               </a>
           )}
@@ -143,11 +127,11 @@ export function AboutUpdates({ onClose }: { readonly onClose: () => void }): Rea
       )}
       <section className="about-panel__upgrade" aria-labelledby="upgrade-title">
         <h3 id="upgrade-title">Upgrade between broadcasts</h3>
-        <p>
-          Finish your broadcast, quit the application, then replace the complete
-          app or install the new package. Portable users must replace the executable
-          and its public folder together. Never mix files from different releases.
-        </p>
+        <p>Finish your broadcast first. Closing the dashboard tab does not stop the app.</p>
+        {info !== null && <p>{installationSteps(info.platform)}</p>}
+        {info?.platform !== "linux" && (
+          <p>Using a portable archive? Press Ctrl+C in the console, then extract the entire archive into a new folder. Keep the executable and its public folder together.</p>
+        )}
         <p>
           Your API token and operator settings stay in your user configuration
           directory, outside the installation. Reopen the app, reload this dashboard,

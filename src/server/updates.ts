@@ -111,6 +111,7 @@ export function describeRelease(
 export class GitHubUpdateChecker {
   #cached: UpdateCheck | null = null;
   #pending: Promise<UpdateCheck> | null = null;
+  readonly #shutdown = new AbortController();
 
   public constructor(
     private readonly target: ReleaseTarget | null,
@@ -118,6 +119,10 @@ export class GitHubUpdateChecker {
     private readonly request: typeof fetch = fetch,
     private readonly now: () => number = Date.now,
   ) {}
+
+  public close(): void {
+    this.#shutdown.abort();
+  }
 
   public check(): Promise<UpdateCheck> {
     if (this.#cached !== null && this.now() - Date.parse(this.#cached.checkedAt) < CACHE_MS) {
@@ -144,7 +149,7 @@ export class GitHubUpdateChecker {
           "X-GitHub-Api-Version": "2022-11-28",
           "User-Agent": "Tournament-Overlay-Update-Check",
         },
-        signal: AbortSignal.timeout(8_000),
+        signal: AbortSignal.any([this.#shutdown.signal, AbortSignal.timeout(8_000)]),
         redirect: "error",
       });
     } catch (error) {
