@@ -5,6 +5,7 @@ import { TokenSetup } from "./components/TokenSetup.tsx";
 import { AboutUpdates } from "./components/AboutUpdates.tsx";
 import { useUpdates } from "./useUpdates.ts";
 import {
+  buildBracketPhases,
   connectionNotice,
   formatTime,
   type StatusTone,
@@ -19,6 +20,10 @@ import {
 
 function StatusDot({ tone }: { readonly tone: StatusTone }): ReactNode {
   return <span className={`status-dot status-dot--${tone}`} aria-hidden="true" />;
+}
+
+function setCountLabel(count: number): string {
+  return `${String(count)} ${count === 1 ? "set" : "sets"}`;
 }
 
 export function App(): ReactNode {
@@ -92,6 +97,13 @@ export function App(): ReactNode {
   }
 
   const notice = connectionNotice(state.connection, null);
+  const phases = buildBracketPhases(state.event?.phaseGroups ?? []);
+  const activePhase = phases.find((phase) =>
+    phase.groups.some((group) => group.id === state.operator.selectedPhaseGroupId),
+  );
+  const selectGroup = (phaseGroupId: string): void => {
+    sendCommand({ type: "phase.select", phaseGroupId });
+  };
 
   return (
     <div className="app-shell">
@@ -213,31 +225,47 @@ export function App(): ReactNode {
         dismissError={dismissError}
       />
 
-      <nav className="phase-tabs" aria-label="Phase groups">
-        <span>Phase groups</span>
-        <div>
-          {(state.event?.phaseGroups ?? []).map((group) => (
-            <button
-              type="button"
-              key={group.id}
-              disabled={!connected || (pending("phase.select") && group.id === state.operator.selectedPhaseGroupId)}
-              aria-current={
-                group.id === state.operator.selectedPhaseGroupId
-                  ? "page"
-                  : undefined
-              }
-              onClick={() =>
-                sendCommand({
-                  type: "phase.select",
-                  phaseGroupId: group.id,
-                })
-              }
-            >
-              {group.name}
-              <small>{group.setsLoaded ? group.sets.length : "…"}</small>
-            </button>
-          ))}
+      <nav className="phase-tabs" aria-label="Bracket phases">
+        <div className="phase-tabs__choices">
+          {phases.map((phase) => {
+            const first = phase.groups[0];
+            if (!first) return null;
+            const current = phase === activePhase;
+            return (
+              <button
+                type="button"
+                key={phase.id}
+                disabled={!connected || (current && pending("phase.select"))}
+                aria-current={current ? "page" : undefined}
+                onClick={current ? undefined : () => selectGroup(first.id)}
+              >
+                {phase.label}
+                {phase.groups.length > 1 ? (
+                  <small>{phase.groups.length} groups</small>
+                ) : first.setsLoaded && (
+                  <small>{setCountLabel(first.sets.length)}</small>
+                )}
+              </button>
+            );
+          })}
         </div>
+        {activePhase && activePhase.groups.length > 1 && (
+          <label className="filter-field">
+            <span>Group</span>
+            <select
+              value={state.operator.selectedPhaseGroupId ?? ""}
+              disabled={!connected}
+              onChange={(event) => selectGroup(event.target.value)}
+            >
+              {activePhase.groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.label}
+                  {group.setsLoaded && ` · ${setCountLabel(group.sets.length)}`}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           className="button button--refresh"
           type="button"
@@ -249,7 +277,12 @@ export function App(): ReactNode {
       </nav>
 
       <div className="workspace">
-        <BracketWorkspace state={state} send={sendCommand} disabled={!connected || pending("set.select")} />
+        <BracketWorkspace
+          state={state}
+          phaseLabel={activePhase?.label ?? "Bracket"}
+          send={sendCommand}
+          disabled={!connected || pending("set.select")}
+        />
       </div>
     </div>
   );

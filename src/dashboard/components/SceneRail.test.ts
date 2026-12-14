@@ -1,10 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ProviderRegistry } from "../../providers/index.ts";
+import { normalizeStartGgEvent, ProviderRegistry } from "../../providers/index.ts";
 import { MemoryOperatorStore, fixtureEvent, fixtureProvider, fixtureSet } from "../../server/fixtures.test-support.ts";
 import { TournamentService } from "../../server/service.ts";
-import { deriveOverlayView, type ServerState } from "../../shared/contracts.ts";
+import { deriveOverlayView, serverStateSchema, type ServerState } from "../../shared/contracts.ts";
 import type { PendingCommand } from "../../shared/command-tracker.ts";
 import { useTournamentSocket } from "../../shared/browser-client.ts";
 import { App } from "../App.tsx";
@@ -56,19 +56,92 @@ function render(state: ServerState, pendingCommands: readonly PendingCommand[] =
   }));
 }
 
+function renderDashboard(state: ServerState): string {
+  vi.mocked(useTournamentSocket).mockReturnValue({
+    state,
+    socketStatus: "connected",
+    error: null,
+    animationEvents: [],
+    pendingCommands: [],
+    upgradeRequired: false,
+    sendCommand: () => true,
+    dismissError: () => {},
+  });
+  return renderToStaticMarkup(createElement(App));
+}
+
+describe("bracket navigation", () => {
+  const state = scene();
+  const pools = fixtureEvent();
+  const event = {
+    ...pools,
+    phaseGroups: [
+      ...pools.phaseGroups.map((group, index) => ({ ...group, name: String(index + 1) })),
+      { ...state.event!.phaseGroups[0]!, id: "finals", name: "1", sets: [fixtureSet("final", "finals")] },
+    ],
+  };
+
+  it("groups repeated identifiers by phase and selects the saved group", () => {
+    const html = renderDashboard({
+      ...state, event, operator: { ...state.operator, selectedPhaseGroupId: "group-2" },
+    });
+    expect(html).toContain('aria-current="page">Pools<small>2 groups</small>');
+    expect(html).toContain(">Top 8<small>1 set</small>");
+    expect(html).toContain('<option value="group-1">1</option>');
+    expect(html).toContain('<option value="group-2" selected="">2</option>');
+    expect(html).not.toContain('<option value="finals"');
+    expect(html).not.toContain("<small>…</small>");
+  });
+
+  it("omits the group picker on a single-group phase", () => {
+    const html = renderDashboard({
+      ...state, event, operator: { ...state.operator, selectedPhaseGroupId: "finals" },
+    });
+    expect(html).toContain('aria-current="page">Top 8');
+    expect(html).not.toContain(">Group</span>");
+  });
+
+  it("keeps same-named StartGG phases separate through a server snapshot", () => {
+    const normalized = normalizeStartGgEvent({
+      event: {
+        id: 10, name: "Singles", slug: pools.slug, tournament: { name: "Open" },
+        phases: [
+          { id: 100, name: "Pools", phaseGroups: { nodes: [{ id: 11, displayIdentifier: "1" }] } },
+          { id: 200, name: "Pools", phaseGroups: { nodes: [{ id: 21, displayIdentifier: "1" }] } },
+        ],
+      },
+    });
+    const html = renderDashboard(serverStateSchema.parse({
+      ...state, event: normalized, operator: { ...state.operator, selectedPhaseGroupId: "21" },
+    }));
+    expect(html).toContain(">Pools</button>");
+    expect(html).toContain('aria-current="page">Pools (2)</button>');
+    expect(html).toContain("<h1>Pools (2)</h1>");
+    expect(html).not.toContain(">Group</span>");
+  });
+
+  it("reserves real group identifiers before labeling unnamed groups", () => {
+    const nodes = [null, "1", "Unnamed 1", " ", "Pools"].map((displayIdentifier, id) => ({ id, displayIdentifier }));
+    const normalized = normalizeStartGgEvent({
+      event: {
+        id: 10, name: "Singles", slug: pools.slug, tournament: { name: "Open" },
+        phases: [{ id: 100, name: "Pools", phaseGroups: { nodes } }],
+      },
+    });
+    const html = renderDashboard({
+      ...state, event: normalized, operator: { ...state.operator, selectedPhaseGroupId: "0" },
+    });
+    expect(html).toContain('<option value="0" selected="">Unnamed 2</option>');
+    expect(html).toContain('<option value="1">1</option>');
+    expect(html).toContain('<option value="2">Unnamed 1</option>');
+    expect(html).toContain('<option value="3">Unnamed 3</option>');
+    expect(html).toContain('<option value="4">Pools</option>');
+  });
+});
+
 describe("broadcast controls", () => {
   it.each([null, 0, 2])("renders scores consistently in live output, preview, and bracket: %s", (score) => {
-    vi.mocked(useTournamentSocket).mockReturnValue({
-      state: scene(score),
-      socketStatus: "connected",
-      error: null,
-      animationEvents: [],
-      pendingCommands: [],
-      upgradeRequired: false,
-      sendCommand: () => true,
-      dismissError: () => {},
-    });
-    const html = renderToStaticMarkup(createElement(App));
+    const html = renderDashboard(scene(score));
     expect(html.match(new RegExp(`<b>${String(score ?? 0)}</b>`, "g"))).toHaveLength(4);
     expect(html.match(new RegExp(`<strong>${String(score ?? 0)}</strong>`, "g"))).toHaveLength(2);
   });
@@ -79,6 +152,8 @@ describe("broadcast controls", () => {
     expect(html.indexOf("Live output")).toBeLessThan(html.indexOf("Next set"));
     expect(html).toContain("Applies live");
     expect(html).toContain("Changes apply live. Restore fetches fresh data first.");
+    expect(html).not.toContain("Hide overlay");
+    expect(html).not.toContain("Show overlay");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Already live<\/button>/);
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Restore previous<\/button>/);
   });
@@ -95,9 +170,9 @@ describe("broadcast controls", () => {
     expect(html).toContain(">Take live</button>");
   });
 
-  it("keeps hide available while a take is pending", () => {
+  it("does not offer to hide the output while a take is pending", () => {
     const html = render(scene(), [{ commandId: "take-1", type: "live.take" }]);
-    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Hide overlay<\/button>/);
+    expect(html).not.toContain("Hide overlay");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Taking live…<\/button>/);
   });
 
@@ -115,7 +190,7 @@ describe("broadcast controls", () => {
   it("disables live-changing controls while disconnected", () => {
     const html = render(scene(), [], false);
     expect(html).toContain(">Disconnected</span>");
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Hide overlay<\/button>/);
+    expect(html).not.toContain("Hide overlay");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Swap sides<\/button>/);
   });
 
@@ -128,17 +203,7 @@ describe("broadcast controls", () => {
   });
 
   it("places broadcast controls before the bracket and collapses loaded-event setup", () => {
-    vi.mocked(useTournamentSocket).mockReturnValue({
-      state: scene(),
-      socketStatus: "connected",
-      error: null,
-      animationEvents: [],
-      pendingCommands: [],
-      upgradeRequired: false,
-      sendCommand: () => true,
-      dismissError: () => {},
-    });
-    const html = renderToStaticMarkup(createElement(App));
+    const html = renderDashboard(scene());
     expect(html.indexOf('aria-label="Broadcast controls"')).toBeLessThan(html.indexOf('<main class="bracket"'));
     expect(html).not.toContain('class="event-loader"');
     expect(html).toContain("Change event");
@@ -195,11 +260,7 @@ describe("broadcast controls", () => {
     };
     const html = render(configured);
     expect(html.indexOf("Auto-live on")).toBeLessThan(html.indexOf('class="scene-settings"'));
-    vi.mocked(useTournamentSocket).mockReturnValue({
-      state: configured, socketStatus: "connected", error: null, animationEvents: [],
-      pendingCommands: [], upgradeRequired: false, sendCommand: () => true, dismissError: () => {},
-    });
-    expect(renderToStaticMarkup(createElement(App))).toContain("Auto-live takes it on air after a 10-second countdown.");
+    expect(renderDashboard(configured)).toContain("Auto-live takes it on air after a 10-second countdown.");
   });
 
   it("groups every setting under a single Settings disclosure with concise live cues", () => {
@@ -221,8 +282,6 @@ describe("broadcast controls", () => {
     expect(html).toContain(">Copy URL</button>");
     expect(html).toContain(">Open overlay</a>");
     expect(html.match(/Applies live/g)).toHaveLength(1);
-    expect(html).toContain('aria-describedby="live-visibility-help"');
-    expect(html).toContain('id="live-visibility-help" class="sr-only"');
   });
 
   it("shows a cancellable countdown outside collapsed settings", () => {
@@ -235,14 +294,15 @@ describe("broadcast controls", () => {
     expect(html.indexOf("Cancel auto-live")).toBeLessThan(html.indexOf('class="scene-settings"'));
   });
 
-  it("keeps cancellation and hiding available while automatically fetching", () => {
+  it("keeps cancellation available while automatically fetching", () => {
     const html = render({
       ...scene(),
       autoTake: { status: "taking", eventId: "event-1", setId: "match-two", takeAt: new Date().toISOString() },
     });
     expect(html).toContain("Automatically fetching the next set");
+    expect(html).toContain(">Cancel auto-live</button>");
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Cancel auto-live<\/button>/);
-    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Hide overlay<\/button>/);
+    expect(html).not.toContain("Hide overlay");
   });
 
   it("shows automatic failures as an explicit dismissible alert", () => {

@@ -307,6 +307,7 @@ describe("StartGgProvider", () => {
     expect(requestCount).toBe(1);
     expect(event.phaseGroups[0]).toMatchObject({
       id: "20",
+      phaseId: "100",
       setsLoaded: false,
       setsFetchedAt: null,
       sets: [],
@@ -392,6 +393,7 @@ describe("StartGgProvider", () => {
     expect(event.phaseGroups).toEqual([{
       id: "20",
       name: "Pools",
+      phaseId: "300",
       phaseName: "Pools",
       setsLoaded: false,
       setsFetchedAt: null,

@@ -24,8 +24,8 @@ The server, dashboard, and OBS browser source run on one operator machine. Opera
 
 Live output and the next set remain visible in a sticky broadcast desk while
 the bracket scrolls. Immediate presentation controls are explicitly labeled.
-Operators can hide output without losing the current set and safely restore
-the previous live selection. The series overlays prioritize complete names, scores, and
+Operators can show a hidden scoreboard or restore the previous live selection.
+The series overlays prioritize complete names, scores, and
 round context over optional player details.
 
 An optional, disabled-by-default automatic transition takes the selected next

@@ -55,6 +55,7 @@ export interface NormalizedSet {
 export interface NormalizedPhaseGroup {
   readonly id: string;
   readonly name: string;
+  readonly phaseId?: string | undefined;
   readonly phaseName: string;
   readonly setsLoaded: boolean;
   readonly setsFetchedAt: string | null;
@@ -371,6 +372,7 @@ const normalizedEventSchema = z.object({
     z.object({
       id: z.string(),
       name: z.string(),
+      phaseId: z.string().optional(),
       phaseName: z.string(),
       setsLoaded: z.boolean(),
       setsFetchedAt: z.string().nullable(),

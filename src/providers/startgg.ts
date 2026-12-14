@@ -98,6 +98,7 @@ const eventResponseSchema = z.object({
         .array(
           z
             .object({
+              id: idSchema.optional(),
               name: z.string(),
               phaseGroups: phaseGroupsSchema.nullable().optional(),
             })
@@ -478,24 +479,19 @@ export function normalizeStartGgEvent(
     if (phase === null) {
       return [];
     }
-    return (phase.phaseGroups?.nodes ?? []).flatMap((group) => {
-      if (group === null) {
-        return [];
-      }
-      return [
-        {
-          id: group.id,
-          name: group.displayIdentifier ?? phase.name,
-          phaseName: phase.name,
-          setsLoaded: group.sets !== null && group.sets !== undefined,
-          setsFetchedAt:
-            group.sets !== null && group.sets !== undefined ? fetchedAt : null,
-          sets: (group.sets?.nodes ?? []).flatMap((set) =>
-            set === null ? [] : [normalizeSet(set, group.id, phase.name)],
-          ),
-        },
-      ];
-    });
+    const groups = (phase.phaseGroups?.nodes ?? []).filter((group) => group !== null);
+    return groups.map((group) => ({
+      id: group.id,
+      name: group.displayIdentifier ?? (groups.length === 1 ? phase.name : ""),
+      phaseId: phase.id,
+      phaseName: phase.name,
+      setsLoaded: group.sets !== null && group.sets !== undefined,
+      setsFetchedAt:
+        group.sets !== null && group.sets !== undefined ? fetchedAt : null,
+      sets: (group.sets?.nodes ?? []).flatMap((set) =>
+        set === null ? [] : [normalizeSet(set, group.id, phase.name)],
+      ),
+    }));
   });
 
   return {

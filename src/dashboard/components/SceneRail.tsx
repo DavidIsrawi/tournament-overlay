@@ -136,17 +136,17 @@ export function SceneRail({
           {state.overlay.eventName ? ` · ${state.overlay.eventName}` : ""}
         </p>
         <ScenePlayers players={state.overlay.players} label="Live player sides" />
-        <button
-          className="button button--quiet"
-          type="button"
-          aria-describedby="live-visibility-help"
-          disabled={!connected || pending("overlay.visibility") || (!hasLive && !switching)}
-          onClick={() => send({ type: "overlay.visibility", visible: switching ? false : !visible })}
-        >
-          {pending("overlay.visibility") ? "Updating output…" :
-            switching && !visible ? "Cancel transition" : visible ? "Hide overlay" : "Show overlay"}
-        </button>
-        <span id="live-visibility-help" className="sr-only">Hidden output keeps receiving score updates.</span>
+        {!visible && (hasLive || switching) && (
+          <button
+            className="button button--quiet"
+            type="button"
+            disabled={!connected || pending("overlay.visibility")}
+            onClick={() => send({ type: "overlay.visibility", visible: !switching })}
+          >
+            {pending("overlay.visibility") ? "Updating output…" :
+              switching ? "Cancel transition" : "Show overlay"}
+          </button>
+        )}
         <p className="scene__freshness" role="status">
           {connected ? `Live data ${state.liveConnection.status}` : "Server disconnected"}
           {" · "}{state.liveConnection.lastUpdatedAt === null ? "Not updated yet" : formatTime(state.liveConnection.lastUpdatedAt)}
