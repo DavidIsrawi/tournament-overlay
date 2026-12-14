@@ -20,4 +20,10 @@ export const overlayTemplateRegistry: Record<
   minimal: {
     load: () => import("./templates/minimal/MinimalOverlay.tsx"),
   },
+  "split-neutral": {
+    load: () => import("./templates/split-neutral/SplitNeutralOverlay.tsx"),
+  },
+  smashbowl: {
+    load: () => import("./templates/smashbowl/SmashBowlOverlay.tsx"),
+  },
 };

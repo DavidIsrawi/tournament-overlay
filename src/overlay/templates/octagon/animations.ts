@@ -3,7 +3,7 @@ import type { OverlaySide } from "../../../shared/overlay-events.ts";
 export const WHEEL_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 export const SCORE_WHEEL_EASE = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 
-const SET_EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+export const SET_EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 const SIDES: readonly OverlaySide[] = ["port", "starboard"];
 
 export function prefersReducedMotion(): boolean {
@@ -55,7 +55,7 @@ export function runSetEntrance(
 
   add(
     animateElement(
-      root.querySelector(".player-port"),
+      root.querySelector(".series-port"),
       [
         { opacity: 0, transform: "translateX(-20px)" },
         { opacity: 1, transform: "translateX(0)" },
@@ -65,7 +65,7 @@ export function runSetEntrance(
   );
   add(
     animateElement(
-      root.querySelector(".player-starboard"),
+      root.querySelector(".series-starboard"),
       [
         { opacity: 0, transform: "translateX(20px)" },
         { opacity: 1, transform: "translateX(0)" },
@@ -75,8 +75,8 @@ export function runSetEntrance(
   );
 
   for (const selector of [
-    ".match-plate",
-    ".event-plate",
+    ".series-match",
+    ".series-event",
     ...(initial ? [".helm-rig"] : [".helm-rig", ".tentacle"]),
   ]) {
     add(
@@ -90,7 +90,7 @@ export function runSetEntrance(
 
   for (const side of SIDES) {
     const chips = Array.from(
-      root.querySelectorAll(`.player-${side} .chip`),
+      root.querySelectorAll(`.series-${side} .chip`),
     ).reverse();
     for (const [index, chip] of chips.entries()) {
       add(

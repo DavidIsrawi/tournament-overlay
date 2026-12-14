@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { OverlayPlayer, OverlayView } from "../../../shared/contracts.ts";
-import OctagonOverlay from "./OctagonOverlay.tsx";
+import { overlayTemplateRegistry } from "../../registry.ts";
 import { PlayerMetadata, PlayerName } from "./PlayerDetails.tsx";
 
 const player: OverlayPlayer = {
@@ -41,26 +41,28 @@ describe("readable player markup", () => {
     expect(html).toContain(">Captain 明 ⚓ &amp; friends</strong>");
   });
 
-  it("passes the same metadata selection to both mirrored sides and abbreviates the round", () => {
-    const view: OverlayView = {
-      revision: 1,
-      status: "ready",
-      setId: "set",
-      tournamentName: "Tournament",
-      eventName: "Singles",
-      phaseName: "Top 8",
-      roundName: "Winners Quarter-Final",
-      players: [player, { ...player, sourceEntrantId: "two" }],
-      metadataFields: ["country", "seed"],
-    };
-    const html = renderToStaticMarkup(createElement(OctagonOverlay, { view, connected: true, animationEvents: [] }));
-    expect(html).toContain('<strong title="Winners Quarter-Final">Winners Quarters</strong>');
-    expect(html).toContain('<span title="Tournament">Tournament</span>');
-    expect(html).toContain('<strong title="Singles">Singles</strong>');
-    expect(html).toContain('<div class="event-plate"><span title="Tournament">Tournament</span><strong title="Singles">Singles</strong></div>');
-    expect(html.match(/>CA</g)).toHaveLength(2);
-    expect(html.match(/<b>Seed<\/b>/g)).toHaveLength(2);
-    expect(html).not.toContain("they/them");
-    expect(html).not.toContain("@captain");
-  });
+  it.each(["octagon", "split-neutral", "smashbowl"] as const)(
+    "preserves round, event and mirrored player details in %s",
+    async (templateId) => {
+      const { default: Template } = await overlayTemplateRegistry[templateId].load();
+      const view: OverlayView = {
+        revision: 1,
+        status: "ready",
+        setId: "set",
+        tournamentName: "Tournament",
+        eventName: "Singles",
+        phaseName: "Top 8",
+        roundName: "Winners Quarter-Final",
+        players: [player, { ...player, sourceEntrantId: "two" }],
+        metadataFields: ["country", "seed"],
+      };
+      const html = renderToStaticMarkup(createElement(Template, { view, connected: true, animationEvents: [] }));
+      expect(html).toContain('<strong title="Winners Quarter-Final">Winners Quarters</strong>');
+      expect(html).toContain('<span title="Tournament">Tournament</span><strong title="Singles">Singles</strong>');
+      expect(html.match(/>CA</g)).toHaveLength(2);
+      expect(html.match(/<b>Seed<\/b>/g)).toHaveLength(2);
+      expect(html).not.toContain("they/them");
+      expect(html).not.toContain("@captain");
+    },
+  );
 });

@@ -266,8 +266,8 @@ export function SceneRail({
             </fieldset>
 
             <fieldset className="metadata-picker">
-              <legend>Player details (Octagon)</legend>
-              <p id="metadata-help">Choose up to two. Uncheck one to replace it.</p>
+              <legend>Player details</legend>
+              <p id="metadata-help">Choose up to two. Uncheck one to replace it. Minimal hides these details.</p>
               <div>
                 {OVERLAY_METADATA_FIELDS.map((field) => {
                   const selected = state.operator.presentation.metadataFields.includes(field);

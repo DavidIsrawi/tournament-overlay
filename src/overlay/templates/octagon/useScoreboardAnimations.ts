@@ -120,20 +120,5 @@ export function useScoreboardAnimations(
     [],
   );
 
-  const portScoreEvent = animationEvents.findLast(
-    (event): event is ScoreAnimationEvent =>
-      event.type === "score.changed" && event.side === "port",
-  );
-  const starboardScoreEvent = animationEvents.findLast(
-    (event): event is ScoreAnimationEvent =>
-      event.type === "score.changed" && event.side === "starboard",
-  );
-
-  return {
-    portScoreEvent,
-    pulse,
-    rootRef,
-    starboardScoreEvent,
-    wheel,
-  };
+  return { pulse, rootRef, wheel };
 }

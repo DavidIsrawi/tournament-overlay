@@ -78,14 +78,37 @@ describe("live WebSocket protocol", () => {
     expect(service.getState().revision).toBe(0);
   });
 
-  it("tells an old overlay client to refresh its OBS browser source", async () => {
+  it.each([
+    { protocolVersion: 5 },
+    { protocolVersion: 8, appVersion: APP_VERSION },
+  ])("tells an old overlay client to refresh its OBS browser source: %j", async (version) => {
     const { connect } = await setup();
     const client = await connect(false);
-    client.socket.send(JSON.stringify({ type: "client.hello", client: "overlay", protocolVersion: 5 }));
+    client.socket.send(JSON.stringify({ type: "client.hello", client: "overlay", ...version }));
     await vi.waitFor(() => expect(client.messages[0]).toMatchObject({
       type: "command.error", code: "client_version_mismatch",
     }));
     expect(client.messages.find((message) => message.type === "command.error")?.message).toContain("Refresh this browser source in OBS");
+  });
+
+  it("broadcasts both series choices and restores the last choice on reconnect", async () => {
+    const { connect } = await setup();
+    const dashboard = await connect();
+    const overlay = await connect();
+    for (const templateId of ["split-neutral", "smashbowl"] as const) {
+      dashboard.send(templateId, { type: "overlay.select", templateId });
+      expect(await dashboard.completion(templateId)).toMatchObject({ type: "command.ack" });
+      await vi.waitFor(() => expect(overlay.messages.at(-1)).toMatchObject({
+        type: "state.snapshot",
+        state: { operator: { presentation: { overlayTemplateId: templateId } } },
+      }));
+    }
+    overlay.socket.terminate();
+    const reconnected = await connect();
+    expect(reconnected.messages[0]).toMatchObject({
+      type: "state.snapshot",
+      state: { operator: { presentation: { overlayTemplateId: "smashbowl" } } },
+    });
   });
 
   it("requires the current protocol hello before accepting a command", async () => {

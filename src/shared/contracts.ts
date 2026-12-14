@@ -10,7 +10,7 @@ import {
   type OverlayMetadataField,
 } from "./overlay-metadata.ts";
 
-export const PROTOCOL_VERSION = 8 as const;
+export const PROTOCOL_VERSION = 9 as const;
 
 export type ProviderId = "startgg" | (string & {});
 

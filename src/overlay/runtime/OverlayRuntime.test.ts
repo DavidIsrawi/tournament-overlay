@@ -107,10 +107,20 @@ describe("hidden broadcast output", () => {
     }, false);
 
     const html = await render(OverlayRuntime);
-    const scores = templateId === "octagon"
-      ? html.match(/<strong>0<\/strong>/g)
-      : html.match(/aria-label="Score">0<\/div>/g);
+    const scores = templateId === "minimal"
+      ? html.match(/aria-label="Score">0<\/div>/g)
+      : html.match(/<strong>0<\/strong>/g);
     expect(scores).toHaveLength(2);
+  });
+
+  it.each(["split-neutral", "smashbowl"])("pins %s over the operator's selection without losing live context", async (id) => {
+    vi.stubGlobal("window", { location: { search: `?template=${id}` } });
+    socketState(retainedScene("minimal"), false);
+    const html = await render(OverlayRuntime);
+    expect(html).toContain(`${id}-template`);
+    expect(html).toContain("WR 1");
+    expect(html).toContain("match-one Player 2");
+    expect(html).toContain("Server reconnecting");
   });
 
   it.each(OVERLAY_TEMPLATE_IDS)("renders no markup for a hidden %s scene, including when disconnected", async (templateId) => {
