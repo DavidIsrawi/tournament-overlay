@@ -731,7 +731,6 @@ summary:focus-visible {
 
 .scene-live {
   grid-column: 1;
-  background: rgba(15, 23, 44, 0.38);
 }
 
 .scene-preview {
