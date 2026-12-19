@@ -248,6 +248,15 @@ export function SceneRail({
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-5-5M21 17H3l5 5" /></svg>
           Swap sides
         </button>
+        <button
+          className="button button--small button--quiet"
+          type="button"
+          disabled={!connected || pending("refresh")}
+          onClick={() => send({ type: "refresh" })}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3v6h-6M3 21v-6h6M21 9a9 9 0 0 0-17-1M3 15a9 9 0 0 0 17 1" /></svg>
+          {pending("refresh") ? "Refreshing…" : "Refresh data"}
+        </button>
         <label className="auto-take-setting" title={autoHelp}>
           <input
             type="checkbox"

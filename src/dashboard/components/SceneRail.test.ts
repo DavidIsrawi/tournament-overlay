@@ -311,6 +311,7 @@ describe("broadcast controls", () => {
     const [toolbar, settings] = html.split('<div id="scene-settings" hidden="">');
     expect(toolbar).toContain('aria-expanded="false" aria-controls="scene-settings"');
     expect(toolbar).toContain(">Swap sides</button>");
+    expect(toolbar).toContain(">Refresh data</button>");
     expect(html).not.toContain("Restore previous");
     expect(toolbar).toContain('role="switch"');
     expect(settings).toContain('aria-label="Appearance settings"');
