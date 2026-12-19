@@ -15,7 +15,7 @@ import { startServer } from "./startup.ts";
 
 const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(3100),
-  POLL_INTERVAL_MS: z.coerce.number().int().min(5_000).max(120_000).default(15_000),
+  POLL_INTERVAL_MS: z.coerce.number().int().min(5_000).max(120_000).default(5_000),
   STATE_FILE: z.string().min(1).optional(),
   CONFIG_FILE: z.string().min(1).optional(),
   PUBLIC_DIRECTORY: z.string().min(1).optional(),

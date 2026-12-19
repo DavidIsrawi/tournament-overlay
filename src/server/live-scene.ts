@@ -42,7 +42,7 @@ export class LiveScene {
     options: { readonly unfinishedOnly?: boolean } = {},
   ): Promise<void> {
     return this.#takeScene(async (signal) => {
-      const set = await this.providers.get(event.providerId).loadSet(setId, event, { signal });
+      const set = await this.providers.get(event.providerId).loadSet(setId, event, { signal, priority: "broadcast" });
       signal.throwIfAborted();
       this.#validateSet(set, setId, findSet(event, setId)?.phaseGroupId);
       if (options.unfinishedOnly &&
@@ -115,13 +115,14 @@ export class LiveScene {
     signal: AbortSignal,
   ): Promise<{ event: NormalizedEvent; set: NormalizedSet }> {
     const provider = this.providers.get(selection.providerId);
-    let event = await provider.loadEvent(selection.eventInput, { signal });
+    const options = { signal, priority: "broadcast" } as const;
+    let event = await provider.loadEvent(selection.eventInput, options);
     signal.throwIfAborted();
     const group = event.phaseGroups.find((candidate) => candidate.id === selection.phaseGroupId);
     if (group === undefined) {
       throw new ProviderError("phase_group_not_found", "The saved live phase group is no longer available.");
     }
-    const sets = await provider.loadPhaseGroupSets(group.id, group.phaseName, { signal });
+    const sets = await provider.loadPhaseGroupSets(group.id, group.phaseName, options);
     signal.throwIfAborted();
     event = {
       ...event,
@@ -132,7 +133,7 @@ export class LiveScene {
     if (findSet(event, selection.setId) === null) {
       throw new ProviderError("set_not_found", "The saved live set is no longer available.");
     }
-    const set = await provider.loadSet(selection.setId, event, { signal });
+    const set = await provider.loadSet(selection.setId, event, options);
     signal.throwIfAborted();
     this.#validateSet(set, selection.setId, selection.phaseGroupId);
     return { event, set };
@@ -269,7 +270,7 @@ export class LiveScene {
       const set = await this.providers.get(selection.providerId).loadSet(
         selection.setId,
         this.#event,
-        { signal: controller.signal },
+        { signal: controller.signal, priority: "broadcast" },
       );
       controller.signal.throwIfAborted();
       this.#validateSet(set, selection.setId, selection.phaseGroupId);

@@ -144,6 +144,66 @@ describe("preview and broadcast separation", () => {
 });
 
 describe("independent recovery and freshness", () => {
+  it("polls a distinct preview every 10 seconds and the visible group every 15 seconds", async () => {
+    const provider = fixtureProvider();
+    const groups = vi.fn(provider.loadPhaseGroupSets.bind(provider));
+    const loadSet = vi.fn((id: string) => Promise.resolve(fixtureSet(id, "group-1", id === "group-1-b" ? 2 : 1)));
+    const service = new TournamentService(new ProviderRegistry([{
+      ...provider, loadSet, loadPhaseGroupSets: groups,
+    }]), new MemoryOperatorStore(), 5_000);
+    services.push(service);
+    await load(service);
+    await take(service);
+    await service.dispatch({ type: "set.select", setId: "group-1-b" });
+    loadSet.mockClear();
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(loadSet.mock.calls).toEqual([["group-1-a", expect.anything(), expect.anything()]]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(service.getState().event?.phaseGroups[0]?.sets[1]?.entrants[0]?.score).toBe(2);
+    expect(service.getState().overlay.players[0]?.score).toBe(1);
+    expect(groups).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(groups).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(loadSet.mock.calls.filter(([id]) => id === "group-1-b")).toHaveLength(2);
+    await service.dispatch({ type: "set.select", setId: "group-1-a" });
+    loadSet.mockClear();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(loadSet).toHaveBeenCalledTimes(2);
+  });
+
+  it("refreshes the visible bracket once when the live set completes without Auto-live", async () => {
+    const provider = fixtureProvider();
+    const groups = vi.fn(provider.loadPhaseGroupSets.bind(provider));
+    const loadSet = vi.fn(provider.loadSet.bind(provider));
+    const service = create({ ...provider, loadSet, loadPhaseGroupSets: groups });
+    await load(service);
+    await take(service);
+    loadSet.mockResolvedValue({ ...fixtureSet("group-1-a"), state: "completed" });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(groups).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(groups).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(groups).toHaveBeenCalledTimes(3);
+  });
+
+  it("discards an in-flight preview when the selection changes", async () => {
+    const pending = Promise.withResolvers<NormalizedSet>();
+    const loadSet = vi.fn<TournamentDataProvider["loadSet"]>(() => pending.promise);
+    const service = new TournamentService(new ProviderRegistry([{
+      ...fixtureProvider(), loadSet,
+    }]), new MemoryOperatorStore(), 5_000);
+    services.push(service);
+    await load(service);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await service.dispatch({ type: "set.select", setId: "group-1-b" });
+    expect(loadSet.mock.calls[0]?.[2]?.signal?.aborted).toBe(true);
+    pending.resolve(fixtureSet("group-1-a", "group-1", 2));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(service.getState().event?.phaseGroups[0]?.sets[0]?.entrants[0]?.score).toBe(0);
+  });
+
   it("continues live polling after a failed refresh and retries the bracket automatically", async () => {
     const provider = fixtureProvider();
     const metadata = vi.fn(provider.loadEvent.bind(provider));

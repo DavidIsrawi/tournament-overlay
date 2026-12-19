@@ -17,8 +17,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function create() {
-  const provider = fixtureProvider();
+function create(provider = fixtureProvider()) {
   let live = fixtureSet("group-1-a");
   let next = fixtureSet("group-1-b");
   const loadSet = vi.fn<TournamentDataProvider["loadSet"]>((id) =>
@@ -103,6 +102,34 @@ function expectAutoTakeError(service: TournamentService, message: string): void 
 }
 
 describe("automatic next-set take", () => {
+  it.each(["advance", "cancel", "change selection"] as const)(
+    "rechecks an unresolved preview after the completion refresh: %s", async (action) => {
+      const target = fixtureSet("group-1-b");
+      const pending = Promise.withResolvers<readonly NormalizedSet[]>();
+      const groups = vi.fn<TournamentDataProvider["loadPhaseGroupSets"]>()
+        .mockResolvedValueOnce([fixtureSet("group-1-a"), { ...target, entrants: [null, target.entrants[1]] }])
+        .mockReturnValueOnce(pending.promise);
+      const fixture = create({ ...fixtureProvider(), loadPhaseGroupSets: groups });
+      await prepare(fixture.service);
+      await fixture.complete();
+      expect(fixture.service.getState().autoTake).toBeNull();
+      if (action === "cancel") await fixture.service.dispatch({ type: "live.auto.cancel" });
+      if (action === "change selection") {
+        await fixture.service.dispatch({ type: "set.select", setId: "group-1-a" });
+        await fixture.service.dispatch({ type: "set.select", setId: target.id });
+      }
+      pending.resolve([{ ...fixtureSet("group-1-a"), state: "completed" }, target]);
+      await vi.advanceTimersByTimeAsync(0);
+      if (action === "advance") {
+        expect(fixture.service.getState().autoTake).toMatchObject({ status: "countdown", setId: target.id });
+      } else {
+        expect(fixture.service.getState().autoTake).toBeNull();
+      }
+      await vi.advanceTimersByTimeAsync(AUTO_TAKE_DELAY_MS);
+      expect(fixture.service.getState().overlay.setId).toBe(action === "advance" ? target.id : "group-1-a");
+    },
+  );
+
   it("defaults off and does not arm when enabled after an already-completed set", async () => {
     const fixture = create();
     await prepare(fixture.service, false);
@@ -326,8 +353,12 @@ describe("automatic next-set take", () => {
     await vi.advanceTimersByTimeAsync(AUTO_TAKE_DELAY_MS);
     expect(fixture.service.getState().overlay.setId).toBe("group-1-a");
     expectAutoTakeError(fixture.service, "Next set offline");
+    fixture.loadSet.mockImplementation(load);
     await vi.advanceTimersByTimeAsync(AUTO_TAKE_DELAY_MS);
-    expect(fixture.loadSet.mock.calls.filter(([id]) => id === "group-1-b")).toHaveLength(1);
+    // Preview polling resumes, but recovering the set must not retry the take.
+    expect(fixture.loadSet.mock.calls.filter(([id]) => id === "group-1-b")).toHaveLength(2);
+    expect(fixture.service.getState().overlay.setId).toBe("group-1-a");
+    expectAutoTakeError(fixture.service, "Next set offline");
 
     const disk = create();
     await prepare(disk.service);

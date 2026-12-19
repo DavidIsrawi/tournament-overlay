@@ -28,8 +28,9 @@ scoreboard, or swap sides from the desk.
 The series overlays prioritize complete names, scores, and
 round context over optional player details.
 
-An optional, disabled-by-default automatic transition takes the selected next
-set live 10 seconds after fresh provider data reports the live set completed.
+Auto-live is off by default. When the provider reports the live set complete,
+Auto-live starts a 10-second countdown for the selected next set. If a player
+is unknown, the server checks again when the bracket refresh finishes.
 The server owns the countdown, fetches fresh next-set data before switching,
 and exposes cancellation and failures in the broadcast desk. Manual overrides,
 hidden output, changed selections, and stale live data cancel the transition.
