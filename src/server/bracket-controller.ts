@@ -20,7 +20,7 @@ import {
 } from "./bracket-data.ts";
 import { canRetry, IDLE_CONNECTION, requestMessage, retryDelay } from "./provider-recovery.ts";
 
-export const BRACKET_REFRESH_INTERVAL_MS = 60_000;
+export const BRACKET_REFRESH_INTERVAL_MS = 15_000;
 
 type BracketSelection = Pick<
   OperatorState,
@@ -67,6 +67,13 @@ export class BracketController {
   public close(): void {
     this.#closed = true;
     this.invalidate();
+  }
+
+  public refreshVisibleGroup(): void {
+    // Leave in-flight navigation and provider retry delays alone.
+    if (this.state.get().connection.status === "fresh" && this.#activeRequestController === null) {
+      this.#scheduleRefresh(0, this.#generation);
+    }
   }
 
   public async loadEvent(
@@ -159,48 +166,49 @@ export class BracketController {
       ? Number.POSITIVE_INFINITY
       : Date.now() - Date.parse(group.setsFetchedAt);
     const useCache = !force && group.setsLoaded && age < this.refreshIntervalMs;
-    this.state.publish({
-      selection: {
-        ...state.selection,
-        selectedPhaseGroupId: group.id,
-        selectedSetId: group.setsLoaded
-          ? resolveSetSelection(event, group.id,
-            state.selection.selectedPhaseGroupId === group.id ? state.selection.selectedSetId : null)
-          : null,
-      },
-      connection: useCache
-        ? {
-            ...state.connection,
-            status: "fresh",
-            message: null,
-            lastUpdatedAt: group.setsFetchedAt,
-            nextPollAt: new Date(Date.now() + this.refreshIntervalMs - age).toISOString(),
-            failureCount: 0,
-          }
-        : {
-            ...state.connection,
-            status: "loading",
-            lastUpdatedAt: group.setsFetchedAt,
-            message: this.#loadingMessage(event, group.id),
-            nextPollAt: null,
-          },
-    });
+    const background = force && group.setsLoaded && group.id === state.selection.selectedPhaseGroupId;
     try {
-      await this.state.save();
-      this.#assertCurrent(generation);
+      if (!background) {
+        this.state.publish({
+          selection: {
+            ...state.selection,
+            selectedPhaseGroupId: group.id,
+            selectedSetId: group.setsLoaded
+              ? resolveSetSelection(event, group.id,
+                state.selection.selectedPhaseGroupId === group.id ? state.selection.selectedSetId : null)
+              : null,
+          },
+          connection: useCache
+            ? {
+                ...state.connection,
+                status: "fresh",
+                message: null,
+                lastUpdatedAt: group.setsFetchedAt,
+                nextPollAt: new Date(Date.now() + this.refreshIntervalMs - age).toISOString(),
+                failureCount: 0,
+              }
+            : {
+                ...state.connection,
+                status: "loading",
+                lastUpdatedAt: group.setsFetchedAt,
+                message: this.#loadingMessage(event, group.id),
+                nextPollAt: null,
+              },
+        });
+        await this.state.save();
+        this.#assertCurrent(generation);
+      }
       if (useCache) {
         this.#scheduleRefresh(this.refreshIntervalMs - age, generation);
         return;
       }
       const provider = this.providers.get(state.selection.providerId);
-      const loadedEvent = await this.#loadPhaseGroup(provider, event, group, generation, controller.signal);
+      const loadedEvent = await this.#loadPhaseGroup(provider, event, group, generation, controller.signal, background);
       this.#assertCurrent(generation);
+      const selection = this.state.get().selection;
+      const selectedSetId = resolveSetSelection(loadedEvent, group.id, selection.selectedSetId);
       this.state.publish({
-        selection: {
-          ...this.state.get().selection,
-          selectedPhaseGroupId: group.id,
-          selectedSetId: resolveSetSelection(loadedEvent, group.id, this.state.get().selection.selectedSetId),
-        },
+        selection: { ...selection, selectedPhaseGroupId: group.id, selectedSetId },
         event: loadedEvent,
         connection: {
           status: "fresh",
@@ -210,8 +218,10 @@ export class BracketController {
           failureCount: 0,
         },
       });
-      await this.state.save();
-      this.#assertCurrent(generation);
+      if (!background || selectedSetId !== selection.selectedSetId) {
+        await this.state.save();
+        this.#assertCurrent(generation);
+      }
       this.#scheduleRefresh(this.refreshIntervalMs, generation);
     } catch (error) {
       if (generation === this.#generation) {
@@ -278,7 +288,7 @@ export class BracketController {
     if (retry === undefined && groupId === null) {
       return;
     }
-    this.#pollTimer = setTimeout(() => {
+    const run = (): void => {
       this.#pollTimer = null;
       const refresh = retry ?? (() => groupId === null
         ? Promise.reject(new Error("No phase group is selected."))
@@ -288,7 +298,12 @@ export class BracketController {
           console.warn("Scheduled bracket refresh failed:", requestMessage(error));
         }
       });
-    }, delayMs);
+    };
+    if (delayMs === 0) {
+      run();
+    } else {
+      this.#pollTimer = setTimeout(run, delayMs);
+    }
   }
 
   async #loadPhaseGroup(
@@ -297,10 +312,13 @@ export class BracketController {
     group: NormalizedPhaseGroup,
     generation: number,
     signal: AbortSignal,
+    background = false,
   ): Promise<NormalizedEvent> {
     const sets = await provider.loadPhaseGroupSets(group.id, group.phaseName, {
       signal,
-      onProgress: (progress) => this.#publishProgress(event.id, group, generation, progress),
+      onProgress: (progress) => {
+        if (!background) this.#publishProgress(event.id, group, generation, progress);
+      },
     });
     this.#assertCurrent(generation);
     const current = this.state.get().event;

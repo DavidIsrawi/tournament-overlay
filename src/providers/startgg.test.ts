@@ -695,6 +695,40 @@ describe("StartGgProvider", () => {
     );
   });
 
+  it("gives broadcast requests the first slot after a shared Retry-After cooldown", async () => {
+    vi.useFakeTimers();
+    try {
+      const requests: string[] = [];
+      const provider = new StartGgProvider("token", {
+        fetch: (_input, init) => {
+          requests.push(readRequest(init).variables.slug ?? "");
+          if (requests.length === 1) {
+            const response = jsonResponse({ message: "Slow down" }, 429);
+            response.headers.set("Retry-After", "3");
+            return Promise.resolve(response);
+          }
+          return Promise.resolve(jsonResponse(metadataResponse()));
+        },
+      });
+      const preview = "tournament/octagon/event/preview";
+      const live = "tournament/octagon/event/live";
+      const bracket = "tournament/octagon/event/bracket";
+      const retry = provider.loadEvent(preview, { priority: "preview" });
+      await vi.advanceTimersByTimeAsync(1_000);
+      const normal = provider.loadEvent(bracket);
+      const broadcast = provider.loadEvent(live, { priority: "broadcast" });
+      await vi.advanceTimersByTimeAsync(1_999);
+      expect(requests).toEqual([preview]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(requests).toEqual([preview, live]);
+      await vi.advanceTimersByTimeAsync(2_000);
+      await Promise.all([retry, normal, broadcast]);
+      expect(requests).toEqual([preview, live, bracket, preview]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("backs off and retries rate-limited requests", async () => {
     let requestCount = 0;
     const provider = new StartGgProvider("token", {

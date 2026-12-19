@@ -42,6 +42,35 @@ async function load(controller: BracketController): Promise<void> {
 }
 
 describe("bracket request ownership", () => {
+  it("keeps cached pages visible without loading notices and reports refresh failures", async () => {
+    const provider = fixtureProvider();
+    const groups = vi.fn(provider.loadPhaseGroupSets.bind(provider));
+    const context = create({ ...provider, loadPhaseGroupSets: groups });
+    await load(context.controller);
+    const initial = context.state;
+    context.publish.mockClear();
+    const pending = Promise.withResolvers<readonly NormalizedSet[]>();
+    groups.mockImplementationOnce((_id, _name, options) => {
+      options?.onProgress?.({ loadedPages: 1, totalPages: 2, sets: [] });
+      return pending.promise;
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(context.publish).not.toHaveBeenCalled();
+    expect(context.state).toBe(initial);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      pending.reject(new Error("Offline"));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(context.state.connection.status).toBe("stale");
+      expect(context.state.connection.message).toContain("Offline");
+      expect(context.state.event).toBe(initial.event);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(context.state.connection.status).toBe("fresh");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it.each(["phase", "set", "event", "close"] as const)(
     "does not let a cached cross-phase selection overwrite a newer %s operation after saving",
     async (action) => {

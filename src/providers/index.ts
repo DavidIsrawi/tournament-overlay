@@ -7,6 +7,7 @@ import type {
 
 export interface ProviderRequestOptions {
   readonly signal?: AbortSignal;
+  readonly priority?: "broadcast" | "normal" | "preview";
 }
 
 export interface PhaseGroupLoadProgress {

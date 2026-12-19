@@ -191,8 +191,9 @@ reachable without trapping them beneath an independently scrolling panel.
 
 The dashboard saves the toolbar's **Auto-live** setting, which defaults to off.
 An observed live-set completion starts a 10-second countdown for the selected
-eligible next set; its status and Cancel auto-live action remain visible in
-Preview. Manual overrides, hidden output,
+eligible next set. If the bracket refresh resolves a missing player, the
+countdown starts then. Its status and Cancel auto-live action remain visible
+in Preview. Manual overrides, hidden output,
 changed selections, and stale live data cancel it. Failed fetches keep the
 current scene on air. A failed settings save reports that the new scene was
 not saved.

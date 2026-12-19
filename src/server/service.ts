@@ -20,7 +20,7 @@ import {
 import type { AtomicOperatorStateStore } from "./persistence.ts";
 import { StateHub, type StateListener } from "./state-hub.ts";
 import { LiveScene } from "./live-scene.ts";
-import { IDLE_CONNECTION, requestMessage } from "./provider-recovery.ts";
+import { canRetry, IDLE_CONNECTION, requestMessage, retryDelay } from "./provider-recovery.ts";
 import { BracketController, BRACKET_REFRESH_INTERVAL_MS } from "./bracket-controller.ts";
 import { replaceBracketSet } from "./bracket-data.ts";
 import { OperationQueue } from "./operation-queue.ts";
@@ -30,6 +30,7 @@ import { DEFAULT_OVERLAY_METADATA_FIELDS } from "../shared/overlay-metadata.ts";
 export { BRACKET_REFRESH_INTERVAL_MS } from "./bracket-controller.ts";
 
 export const AUTO_TAKE_DELAY_MS = 10_000;
+const PREVIEW_INTERVAL_MS = 10_000;
 
 const DEFAULT_OPERATOR_STATE: OperatorState = {
   providerId: "startgg",
@@ -47,6 +48,18 @@ const DEFAULT_OPERATOR_STATE: OperatorState = {
   },
 };
 
+function previewTarget({ event, operator, connection, autoTake }: ServerState): string | null {
+  const live = operator.liveSelection;
+  // Live polling and the imminent auto-take already fetch these scores.
+  if (event === null || connection.status === "stale" || connection.status === "error" ||
+      autoTake?.status === "countdown" || autoTake?.status === "taking" ||
+      (live?.providerId === event.providerId && live.eventInput === event.slug &&
+        live.setId === operator.selectedSetId)) {
+    return null;
+  }
+  return findSet(event, operator.selectedSetId)?.id ?? null;
+}
+
 export class TournamentService {
   readonly #hub: StateHub;
   readonly #live: LiveScene;
@@ -57,8 +70,11 @@ export class TournamentService {
   #operatorReady: Promise<void> = Promise.resolve();
   #restoreError: Error | null = null;
   #closed = false;
+  #previewTimer: NodeJS.Timeout | null = null;
+  #previewRequest: AbortController | null = null;
   #autoTakeTimer: NodeJS.Timeout | null = null;
   #autoTakeSource: LiveSelection | null = null;
+  #waitingForEntrants: { eventId: string; setId: string } | null = null;
   #autoTakeGeneration = 0;
   #manualTakes = 0;
 
@@ -97,10 +113,20 @@ export class TournamentService {
           connection,
         };
       },
-      publish: ({ selection, ...patch }) => this.#commit({
-        ...patch,
-        ...(selection === undefined ? {} : { operator: { ...this.getState().operator, ...selection } }),
-      }),
+      publish: ({ selection, ...patch }) => {
+        this.#commit({
+          ...patch,
+          ...(selection === undefined ? {} : { operator: { ...this.getState().operator, ...selection } }),
+        });
+        if (this.#waitingForEntrants !== null && patch.connection !== undefined) {
+          const target = this.#waitingForEntrants;
+          this.#waitingForEntrants = null;
+          if (patch.connection.status === "fresh" && patch.event?.id === target.eventId &&
+              target.setId === this.getState().operator.selectedSetId) {
+            this.#queueAutoTake();
+          }
+        }
+      },
       save: () => this.#saveOperator(this.getState().operator),
     }, pollIntervalMs, bracketRefreshIntervalMs);
     this.#live = new LiveScene(providers, pollIntervalMs, (scene) => {
@@ -108,6 +134,9 @@ export class TournamentService {
       const previousSet = this.#liveSet;
       this.#liveEvent = scene.event;
       this.#liveSet = scene.set;
+      if (scene.taken || scene.connection.status !== "fresh" || scene.set?.state !== "completed") {
+        this.#waitingForEntrants = null;
+      }
       const current = this.getState();
       const previous = current.operator.liveSelection;
       const changed = scene.taken && scene.selection !== null &&
@@ -139,7 +168,12 @@ export class TournamentService {
           scene.set?.state === "completed" && previousSet.id === scene.set.id &&
           previousEvent?.id === scene.event?.id &&
           previousEvent?.providerId === scene.event?.providerId) {
-        this.#queueAutoTake();
+        const sameEvent = current.event !== null && current.event.id === scene.event?.id &&
+          current.event.providerId === scene.event.providerId;
+        this.#queueAutoTake(sameEvent && current.connection.status === "fresh");
+        if (sameEvent) {
+          this.#bracket.refreshVisibleGroup();
+        }
       }
     });
   }
@@ -330,6 +364,7 @@ export class TournamentService {
       return;
     }
     this.#closed = true;
+    this.#cancelPreview();
     this.#resetAutoTake();
     this.#bracket.close();
     this.#live.close();
@@ -352,10 +387,66 @@ export class TournamentService {
     }
   }
 
-  #queueAutoTake(): void {
+  #cancelPreview(): void {
+    if (this.#previewTimer !== null) {
+      clearTimeout(this.#previewTimer);
+      this.#previewTimer = null;
+    }
+    this.#previewRequest?.abort();
+    this.#previewRequest = null;
+  }
+
+  #schedulePreview(failures = 0): void {
+    const delay = retryDelay(PREVIEW_INTERVAL_MS, failures);
+    this.#previewTimer = setTimeout(() => {
+      this.#previewTimer = null;
+      void this.#pollPreview(failures);
+    }, delay);
+  }
+
+  async #pollPreview(failures: number): Promise<void> {
+    const { event, operator } = this.getState();
+    const preview = findSet(event, operator.selectedSetId);
+    if (event === null || preview === null) return;
+    const controller = new AbortController();
+    this.#previewRequest = controller;
+    try {
+      const set = await this.providers.get(event.providerId).loadSet(preview.id, event, {
+        signal: controller.signal,
+        priority: "preview",
+      });
+      if (controller.signal.aborted) return;
+      if (set.id !== preview.id || set.phaseGroupId !== preview.phaseGroupId) {
+        throw new ProviderError("invalid_response", "The provider returned a different set.");
+      }
+      const current = this.getState().event;
+      // A bracket refresh may have replaced this set while the request was pending.
+      if (current !== null && findSet(current, preview.id) === preview) {
+        this.#commit({ event: replaceBracketSet(current, set) });
+      }
+      if (!controller.signal.aborted) this.#schedulePreview();
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      console.warn("Preview refresh failed:", requestMessage(error));
+      if (canRetry(error)) this.#schedulePreview(failures + 1);
+    } finally {
+      if (this.#previewRequest === controller) this.#previewRequest = null;
+    }
+  }
+
+  #queueAutoTake(recheckAfterRefresh = false): void {
     const state = this.getState();
     if (this.#manualTakes > 0 || !state.operator.autoTakeEnabled || state.event === null ||
-        state.operator.selectedSetId === null || state.operator.liveSelection === null) {
+        !state.operator.presentation.overlayVisible || state.operator.selectedSetId === null ||
+        state.operator.liveSelection === null) {
+      return;
+    }
+    const target = findSet(state.event, state.operator.selectedSetId);
+    if (target === null || target.state === "completed") return;
+    if (target.entrants.includes(null)) {
+      if (recheckAfterRefresh && target.id !== state.operator.liveSelection.setId) {
+        this.#waitingForEntrants = { eventId: state.event.id, setId: target.id };
+      }
       return;
     }
     this.#autoTakeSource = state.operator.liveSelection;
@@ -415,6 +506,7 @@ export class TournamentService {
   }
 
   #cancelAutoTake(): void {
+    this.#waitingForEntrants = null;
     if (this.getState().autoTake !== null) {
       this.#resetAutoTake();
       this.#commit({ autoTake: null });
@@ -499,6 +591,14 @@ export class TournamentService {
         (patch.liveConnection ?? current.liveConnection).status,
       ),
     });
+    const next = this.getState();
+    const before = previewTarget(current);
+    const after = previewTarget(next);
+    if (before !== after || current.event?.id !== next.event?.id ||
+        current.event?.providerId !== next.event?.providerId) {
+      this.#cancelPreview();
+      if (!this.#closed && after !== null) this.#schedulePreview();
+    }
   }
 
   #saveOperator(operator: OperatorState): Promise<void> {

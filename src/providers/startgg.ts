@@ -295,32 +295,6 @@ function abortReason(signal: AbortSignal): Error {
     : new DOMException("The StartGG request was cancelled.", "AbortError");
 }
 
-async function waitForDelay(
-  delayMs: number,
-  signal: AbortSignal | undefined,
-): Promise<void> {
-  signal?.throwIfAborted();
-  if (delayMs <= 0) {
-    return;
-  }
-
-  await new Promise<void>((resolve, reject) => {
-    const onAbort = (): void => {
-      clearTimeout(timer);
-      reject(
-        signal === undefined
-          ? new Error("Request cancelled.")
-          : abortReason(signal),
-      );
-    };
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, delayMs);
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
 function retryAfterMs(error: ClientError, fallbackMs: number): number {
   const value = error.response.headers.get("retry-after");
   if (value === null) {
@@ -511,8 +485,14 @@ export class StartGgProvider implements TournamentDataProvider {
   readonly #requestIntervalMs: number;
   readonly #requestTimeoutMs: number;
   readonly #rateLimitRetryDelaysMs: readonly number[];
-  #lastRequestStartedAt = 0;
-  #requestQueue: Promise<void> = Promise.resolve();
+  #nextRequestAt = 0;
+  #requestActive = false;
+  #paceTimer: ReturnType<typeof setTimeout> | null = null;
+  readonly #waiting = {
+    broadcast: new Set<() => void>(),
+    normal: new Set<() => void>(),
+    preview: new Set<() => void>(),
+  };
 
   public constructor(
     token: string | undefined,
@@ -547,7 +527,7 @@ export class StartGgProvider implements TournamentDataProvider {
     const response = await this.#request(
       EVENT_METADATA_QUERY,
       { slug, perPage: PHASE_GROUPS_PER_PAGE },
-      options.signal,
+      options,
     );
     const parsed = eventMetadataResponseSchema.safeParse(response);
     if (!parsed.success) {
@@ -573,7 +553,7 @@ export class StartGgProvider implements TournamentDataProvider {
         const pageResponse = await this.#request(
           PHASE_GROUPS_QUERY,
           { id: phase.id, page, perPage: PHASE_GROUPS_PER_PAGE },
-          options.signal,
+          options,
         );
         const parsedPage = phaseGroupsResponseSchema.safeParse(pageResponse);
         if (!parsedPage.success) {
@@ -636,7 +616,7 @@ export class StartGgProvider implements TournamentDataProvider {
     const response = await this.#request(
       SET_QUERY,
       { id: setId },
-      options.signal,
+      options,
     );
     const parsed = setResponseSchema.safeParse(response);
     if (!parsed.success) {
@@ -687,7 +667,7 @@ export class StartGgProvider implements TournamentDataProvider {
           page,
           perPage: SETS_PER_PAGE,
         },
-        options.signal,
+        options,
       );
       const parsed = phaseGroupSetsResponseSchema.safeParse(response);
       if (!parsed.success) {
@@ -732,36 +712,18 @@ export class StartGgProvider implements TournamentDataProvider {
   async #request(
     document: string,
     variables: Record<string, unknown>,
-    signal: AbortSignal | undefined,
+    options: ProviderRequestOptions,
   ): Promise<unknown> {
-    const request = this.#requestQueue.then(() =>
-      this.#requestWithRetry(document, variables, signal),
-    );
-    this.#requestQueue = request.then(
-      () => undefined,
-      () => undefined,
-    );
-    return request;
-  }
-
-  async #requestWithRetry(
-    document: string,
-    variables: Record<string, unknown>,
-    signal: AbortSignal | undefined,
-  ): Promise<unknown> {
+    const { signal } = options;
     for (let attempt = 0; ; attempt += 1) {
-      await this.#paceRequest(signal);
+      await this.#acquireSlot(options);
       const timeoutSignal = AbortSignal.timeout(this.#requestTimeoutMs);
-      const requestSignal =
-        signal === undefined
-          ? timeoutSignal
-          : AbortSignal.any([signal, timeoutSignal]);
-
       try {
+        signal?.throwIfAborted();
         return await this.#requireClient().request({
           document,
           variables,
-          signal: requestSignal,
+          signal: signal === undefined ? timeoutSignal : AbortSignal.any([signal, timeoutSignal]),
         });
       } catch (error) {
         if (signal?.aborted === true) {
@@ -776,6 +738,11 @@ export class StartGgProvider implements TournamentDataProvider {
         }
         if (error instanceof ClientError && error.response.status === 429) {
           const fallbackDelay = this.#rateLimitRetryDelaysMs[attempt];
+          // The cooldown belongs to the token, not the request that hit the limit.
+          this.#nextRequestAt = Math.max(
+            this.#nextRequestAt,
+            Date.now() + retryAfterMs(error, fallbackDelay ?? DEFAULT_RATE_LIMIT_RETRY_DELAYS_MS[1]),
+          );
           if (fallbackDelay === undefined) {
             throw new ProviderError(
               "rate_limited",
@@ -783,7 +750,6 @@ export class StartGgProvider implements TournamentDataProvider {
               { cause: error },
             );
           }
-          await waitForDelay(retryAfterMs(error, fallbackDelay), signal);
           continue;
         }
         if (error instanceof ClientError) {
@@ -794,16 +760,54 @@ export class StartGgProvider implements TournamentDataProvider {
           );
         }
         throw error;
+      } finally {
+        this.#requestActive = false;
+        this.#dispatchNext();
       }
     }
   }
 
-  async #paceRequest(signal: AbortSignal | undefined): Promise<void> {
-    const waitMs = Math.max(
-      0,
-      this.#lastRequestStartedAt + this.#requestIntervalMs - Date.now(),
-    );
-    await waitForDelay(waitMs, signal);
-    this.#lastRequestStartedAt = Date.now();
+  #acquireSlot({ signal, priority = "normal" }: ProviderRequestOptions): Promise<void> {
+    signal?.throwIfAborted();
+    const queue = this.#waiting[priority];
+    return new Promise<void>((resolve, reject) => {
+      const start = (): void => {
+        signal?.removeEventListener("abort", cancel);
+        resolve();
+      };
+      const cancel = (): void => {
+        queue.delete(start);
+        if (signal !== undefined) reject(abortReason(signal));
+        this.#dispatchNext();
+      };
+      signal?.addEventListener("abort", cancel, { once: true });
+      queue.add(start);
+      this.#dispatchNext();
+    });
+  }
+
+  #dispatchNext(): void {
+    if (this.#requestActive) return;
+    const { broadcast, normal, preview } = this.#waiting;
+    const queue = broadcast.size > 0 ? broadcast : normal.size > 0 ? normal : preview;
+    const start = queue.values().next().value;
+    if (start === undefined) {
+      if (this.#paceTimer !== null) clearTimeout(this.#paceTimer);
+      this.#paceTimer = null;
+      return;
+    }
+    if (this.#paceTimer !== null) return;
+    const delay = this.#nextRequestAt - Date.now();
+    if (delay > 0) {
+      this.#paceTimer = setTimeout(() => {
+        this.#paceTimer = null;
+        this.#dispatchNext();
+      }, delay);
+      return;
+    }
+    queue.delete(start);
+    this.#requestActive = true;
+    this.#nextRequestAt = Date.now() + this.#requestIntervalMs;
+    start();
   }
 }

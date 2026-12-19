@@ -88,10 +88,11 @@ remain visible above the separately scrolling settings.
 - Octagon, Split Neutral and SmashBowl display up to two player details: seed, pronouns, country,
   or social handle. The default is seed and pronouns. Missing details and details
   that cannot fit are omitted as a whole, never shown as clipped fragments.
-- **Auto-live** is off
-  by default. Enable it and select an unfinished next set with both players
-  resolved before the live set ends. When fresh StartGG data marks the live set
-  completed, the dashboard shows a cancellable 10-second countdown. The server
+- **Auto-live** is off by default. Enable it and select an unfinished next set
+  before the live set ends. When StartGG reports the live set complete, the
+  dashboard starts a cancellable 10-second countdown. If a player is still
+  unknown, the server checks the selection again after the bracket refresh
+  and starts the countdown only if both players are known. The server
   then fetches fresh next-set data before switching and saves the live scene.
   Scores alone do not trigger this action.
 - **Cancel auto-live**, **Go live**, hiding output, changing the
@@ -384,14 +385,19 @@ from a full snapshot.
 
 - Event metadata loads first; sets are fetched lazily for the selected phase group.
 - Phase-group pages are requested sequentially through a shared one-request-per-second limiter.
-- Rate-limit responses honor `Retry-After` and otherwise use bounded exponential backoff.
+- Broadcast requests get the next available slot ahead of bracket and preview
+  requests. All requests share the same rate limit and honor `Retry-After`.
 - List queries fetch lightweight entrant data; full profiles load only for the selected set.
-- Only the live set is polled, once centrally by the server, independently of
-  bracket navigation or failed refreshes.
-- The default interval is 15 seconds (`POLL_INTERVAL_MS`).
-- The visible phase group refreshes every 60 seconds. Cached groups carry their
-  own `setsFetchedAt` timestamp and are reloaded on return once expired. Live-set
-  polls do not advance bracket freshness.
+- The server polls the live set every 5 seconds by default (`POLL_INTERVAL_MS`),
+  independently of bracket navigation or failed refreshes.
+- A separate preview set refreshes every 10 seconds. During an Auto-live
+  countdown, the final score check before going live replaces preview polling.
+- The visible phase group refreshes every 15 seconds and when the live set
+  finishes in the same event. Background updates keep cached sets visible
+  without a loading notice. Failures still appear on the dashboard.
+  Cached groups reload on return once their
+  `setsFetchedAt` timestamp expires. Individual set polls do not advance
+  bracket freshness.
 - Transient bracket-load and live-set failures retry automatically; invalid
   input, missing credentials, and missing resources require operator action.
 - Provider failures use bounded exponential backoff, capped at 120 seconds.
