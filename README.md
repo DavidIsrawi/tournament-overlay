@@ -75,7 +75,7 @@ and live overlay. Unresolved players keep a placeholder until they are known.
 The **On air / Preview** desk stays above the bracket while you scroll,
 including on narrow screens. Event loading collapses after setup; open
 **Change event** to browse another event without replacing the live set.
-The toolbar keeps **Swap sides** and **Auto-live** in reach. Open **Settings**
+The toolbar keeps **Swap sides**, **Refresh data**, and **Auto-live** in reach as you scroll through sets. Open **Settings**
 to change the overlay design or player details, or to copy the OBS URL.
 On short windows, the broadcast desk scrolls as one viewport-bounded area so
 every setup control remains reachable. On taller windows, primary controls

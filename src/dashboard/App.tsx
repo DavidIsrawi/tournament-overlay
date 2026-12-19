@@ -267,14 +267,6 @@ export function App(): ReactNode {
             </select>
           </label>
         )}
-        <button
-          className="button button--refresh"
-          type="button"
-          disabled={!connected || pending("refresh")}
-          onClick={() => sendCommand({ type: "refresh" })}
-        >
-          {pending("refresh") ? "Refreshing…" : "Refresh data"}
-        </button>
       </nav>
 
       <div className="workspace">

@@ -178,8 +178,8 @@ has one named tab. A **Group** picker appears only when the active phase has
 multiple groups. Rounds stack vertically in chronological order with clear navy
 headers; sets wrap into a dense
 responsive grid so wheel, trackpad, keyboard, and touch follow the natural page
-axis. The toolbar beneath the player rows keeps **Swap sides**, **Auto-live**,
-and **Settings** visible.
+axis. The toolbar beneath the player rows keeps **Swap sides**, **Refresh data**,
+**Auto-live**, and **Settings** visible as operators scroll through sets.
 
 At 720px and below, **Go live** spans both columns beneath the scoreboards.
 Player names wrap and scores stay aligned across both sets. The header wraps

@@ -512,15 +512,6 @@ summary:focus-visible {
   border-radius: var(--radius-pill);
 }
 
-.button--refresh {
-  min-width: 116px;
-  margin-left: auto;
-  color: var(--deep);
-  background: #fff;
-  border-color: var(--line);
-  box-shadow: none;
-}
-
 .workspace {
   min-width: 0;
 }
@@ -1616,7 +1607,7 @@ summary:focus-visible {
 @media (max-width: 560px) {
   .scene__toolbar {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     padding-inline: 0;
     gap: 0;
   }
