@@ -250,7 +250,8 @@ export function App(): ReactNode {
                 disabled={!connected || (current && pending("phase.select"))}
                 aria-current={current ? "page" : undefined}
                 onClick={current ? undefined : () => {
-                  selectGroup((poolToOpen(phase, lastPools.current.get(phase.id)) ?? first).id);
+                  const pool = poolToOpen(phase, lastPools.current.get(phase.id));
+                  if (pool) selectGroup(pool.id);
                 }}
               >
                 {phase.label}
@@ -263,12 +264,15 @@ export function App(): ReactNode {
             );
           })}
         </div>
-        <PoolPicker
-          pools={pools}
-          selectedId={selectedPoolId}
-          disabled={!connected}
-          onSelect={selectGroup}
-        />
+        {/* Mounting with the pools lets the row scroll to a restored selection. */}
+        {pools.length > 0 && (
+          <PoolPicker
+            pools={pools}
+            selectedId={selectedPoolId}
+            disabled={!connected}
+            onSelect={selectGroup}
+          />
+        )}
       </nav>
 
       <div className="workspace">
