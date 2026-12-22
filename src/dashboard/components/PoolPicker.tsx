@@ -22,7 +22,6 @@ export function PoolPicker({
     }
   }, [selectedId]);
 
-  if (pools.length === 0) return null;
   return (
     <div className="pool-picker" role="group" aria-label="Pools" ref={row}>
       {pools.map((pool) => {
