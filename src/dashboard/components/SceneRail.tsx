@@ -76,17 +76,13 @@ export function SceneRail({
   send,
   connected,
   pendingCommands,
-  error,
   failedCommand,
-  dismissError,
 }: {
   readonly state: ServerState;
   readonly send: (command: ClientCommand) => boolean;
   readonly connected: boolean;
   readonly pendingCommands: readonly PendingCommand[];
-  readonly error: string | null;
   readonly failedCommand: ClientCommand | null;
-  readonly dismissError: () => void;
 }): ReactNode {
   const selectedSet = findSet(state.event, state.operator.selectedSetId);
   const preview = deriveOverlayView(
@@ -173,12 +169,6 @@ export function SceneRail({
 
   return (
     <aside className="scene" aria-label="Broadcast controls" ref={deskRef}>
-      {error !== null && (
-        <div className="notice notice--error" role="alert">
-          <span><strong>Action needs attention</strong><small>{error}</small></span>
-          <button className="button button--small" type="button" onClick={dismissError}>Dismiss</button>
-        </div>
-      )}
       <div className={`scene__desk${onAir ? " scene__desk--on-air" : ""}`}>
         <SceneBoard side="live" view={state.overlay} heading={liveLabel}>
           <p role="status">
@@ -234,9 +224,6 @@ export function SceneRail({
         </button>
       </div>
 
-      {state.liveConnection.message !== null && (
-        <p className="scene__warning" role="status">{state.liveConnection.message}</p>
-      )}
       <div className="scene__toolbar" role="group" aria-label="Broadcast controls and settings">
         <button
           className="button button--small button--quiet"
@@ -259,6 +246,7 @@ export function SceneRail({
         </button>
         <label className="auto-take-setting" title={autoHelp}>
           <input
+            className="switch"
             type="checkbox"
             role="switch"
             checked={state.operator.autoTakeEnabled}

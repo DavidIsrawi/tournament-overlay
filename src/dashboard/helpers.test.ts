@@ -62,8 +62,8 @@ describe("buildVisibleRounds", () => {
     set("A2", "Winners Final", 1, "active", "Barbara", "Ken"),
   ];
 
-  it("filters by state and groups sets in round order", () => {
-    expect(buildVisibleRounds(sets, "", "pending")).toEqual([
+  it("hides completed sets by default and groups sets in round order", () => {
+    expect(buildVisibleRounds(sets, "", false)).toEqual([
       {
         name: "Winners Final",
         order: 1,
@@ -73,7 +73,7 @@ describe("buildVisibleRounds", () => {
   });
 
   it("searches entrant names without case sensitivity", () => {
-    expect(buildVisibleRounds(sets, "grace", "completed")).toEqual([
+    expect(buildVisibleRounds(sets, "grace", true)).toEqual([
       {
         name: "Grand Final",
         order: 2,
@@ -89,7 +89,7 @@ describe("buildVisibleRounds", () => {
       set("L2", "Losers Round 2", -2, "pending", "Barbara", "Ken"),
     ];
 
-    expect(buildVisibleRounds(losers, "", "pending").map(({ order }) => order)).toEqual([-1, -2, -3]);
+    expect(buildVisibleRounds(losers, "", false).map(({ order }) => order)).toEqual([-1, -2, -3]);
   });
 
   it("keeps ascending winners rounds before progressing losers rounds in mixed brackets", () => {
@@ -103,8 +103,8 @@ describe("buildVisibleRounds", () => {
     ];
 
     const expected = [0, 1, 2, 3, -1, -2];
-    expect(buildVisibleRounds(mixed, "", "pending").map(({ order }) => order)).toEqual(expected);
-    expect(buildVisibleRounds([...mixed].reverse(), "", "pending").map(({ order }) => order)).toEqual(expected);
+    expect(buildVisibleRounds(mixed, "", false).map(({ order }) => order)).toEqual(expected);
+    expect(buildVisibleRounds([...mixed].reverse(), "", false).map(({ order }) => order)).toEqual(expected);
   });
 
   it("breaks equal-order round ties deterministically by name within each bracket", () => {
@@ -116,11 +116,11 @@ describe("buildVisibleRounds", () => {
     ];
 
     const expected = ["Winners A", "Winners B", "Losers A", "Losers B"];
-    expect(buildVisibleRounds(tied, "", "pending").map(({ name }) => name)).toEqual(expected);
-    expect(buildVisibleRounds([...tied].reverse(), "", "pending").map(({ name }) => name)).toEqual(expected);
+    expect(buildVisibleRounds(tied, "", false).map(({ name }) => name)).toEqual(expected);
+    expect(buildVisibleRounds([...tied].reverse(), "", false).map(({ name }) => name)).toEqual(expected);
   });
 
-  it("preserves search and state filters when ordering negative and mixed rounds", () => {
+  it("applies the search and adds completed sets when ordering negative and mixed rounds", () => {
     const mixed = [
       set("L3", "Losers Final", -3, "completed", "Ada", "Grace"),
       set("L2", "Losers Round 2", -2, "pending", "Ada", "Grace"),
@@ -130,8 +130,8 @@ describe("buildVisibleRounds", () => {
       set("L0", "Losers Round 1", -1, "completed", "Ada", "Ken"),
     ];
 
-    expect(buildVisibleRounds(mixed, " ADA ", "pending").map(({ order }) => order)).toEqual([2, -1, -2]);
-    expect(buildVisibleRounds(mixed, " ADA ", "completed").map(({ order }) => order)).toEqual([-1, -3]);
+    expect(buildVisibleRounds(mixed, " ADA ", false).map(({ order }) => order)).toEqual([2, -1, -2]);
+    expect(buildVisibleRounds(mixed, " ADA ", true).map(({ order }) => order)).toEqual([2, -1, -2, -3]);
   });
 });
 

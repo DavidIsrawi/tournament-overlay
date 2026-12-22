@@ -52,17 +52,15 @@ function render(state: ServerState, pendingCommands: readonly PendingCommand[] =
     pendingCommands,
     connected,
     send: () => true,
-    error: null,
     failedCommand: null,
-    dismissError: () => {},
   }));
 }
 
-function renderDashboard(state: ServerState): string {
+function renderDashboard(state: ServerState, error: string | null = null): string {
   vi.mocked(useTournamentSocket).mockReturnValue({
     state,
     socketStatus: "connected",
-    error: null,
+    error,
     failedCommand: null,
     animationEvents: [],
     pendingCommands: [],
@@ -117,7 +115,9 @@ describe("bracket navigation", () => {
       },
       operator: { ...state.operator, selectedPhaseGroupId: "group-2" },
     });
-    expect(empty(true)).toContain("<h2>No pending sets in Pool 2</h2>");
+    expect(empty(true)).toContain(
+      "<h2>No pending sets in Pool 2</h2><p>You can show completed sets or check another pool.</p>",
+    );
     expect(empty(false)).toContain("<h2>Sets not loaded</h2><p>StartGG did not respond.</p>");
     expect(empty(false)).not.toContain("No pending sets");
   });
@@ -269,19 +269,19 @@ describe("broadcast controls", () => {
     expect(html).toContain(">No set</h2>");
   });
 
-  it("keeps command failures inside the persistent broadcast controls", () => {
-    const html = renderToStaticMarkup(createElement(SceneRail, {
-      state: scene(),
-      pendingCommands: [],
-      connected: true,
-      send: () => true,
-      error: "The previous set could not be loaded.",
-      failedCommand: { type: "live.restore" },
-      dismissError: () => {},
-    }));
-    expect(html).toContain('role="alert"');
-    expect(html).toContain("The previous set could not be loaded.");
-    expect(html.indexOf('role="alert"')).toBeLessThan(html.indexOf('id="live-title"'));
+  it("stacks every notice outside the broadcast controls", () => {
+    const state = scene();
+    const html = renderDashboard({
+      ...state,
+      connection: { ...state.connection, status: "loading", message: "Loading Pools bracket…" },
+      liveConnection: { ...state.liveConnection, status: "stale", message: "StartGG did not respond." },
+    }, "The previous set could not be loaded.");
+    const [page, notices] = html.split('<div class="notices">');
+    expect(page).not.toContain('class="notice ');
+    expect(page).not.toContain("StartGG did not respond.");
+    expect(notices).toContain("Loading Pools bracket…");
+    expect(notices).toContain("StartGG did not respond.");
+    expect(notices).toMatch(/role="alert">.*The previous set could not be loaded\..*>Dismiss<\/button>/);
   });
 
   it("offers a retry only for the preview that failed to go live", () => {
@@ -293,9 +293,7 @@ describe("broadcast controls", () => {
       pendingCommands: [],
       connected: true,
       send: () => true,
-      error: "Scores unavailable",
       failedCommand: { type: "live.take", eventId: event.id, setId },
-      dismissError: () => {},
     }));
     expect(withFailure(next.id)).toContain(">Retry going live</button>");
     expect(withFailure(next.id)).not.toContain("Ready to broadcast");

@@ -3,10 +3,7 @@ import type {
   NormalizedSet,
   ServerState,
 } from "../../shared/contracts.ts";
-import {
-  buildVisibleRounds,
-  type SetFilter,
-} from "../helpers.ts";
+import { buildVisibleRounds } from "../helpers.ts";
 import {
   useMemo,
   useState,
@@ -79,16 +76,21 @@ export function BracketWorkspace({
   readonly disabled: boolean;
 }): ReactNode {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<SetFilter>("pending");
+  const [showCompleted, setShowCompleted] = useState(false);
   const group = state.event?.phaseGroups.find(
     (candidate) => candidate.id === state.operator.selectedPhaseGroupId,
   );
   const rounds = useMemo(
-    () => buildVisibleRounds(group?.sets ?? [], query, filter),
-    [filter, group?.sets, query],
+    () => buildVisibleRounds(group?.sets ?? [], query, showCompleted),
+    [group?.sets, query, showCompleted],
   );
   const heading = poolLabel === undefined ? phaseLabel : `${phaseLabel} · ${poolLabel}`;
   const search = query.trim();
+  const suggestions = [
+    ...(search === "" ? [] : ["clear the search"]),
+    ...(showCompleted ? [] : ["show completed sets"]),
+    ...(poolLabel === undefined ? [] : ["check another pool"]),
+  ];
   const visibleSetCount = rounds.reduce(
     (total, round) => total + round.sets.length,
     0,
@@ -125,15 +127,15 @@ export function BracketWorkspace({
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <label className="filter-field">
-          <span>Show</span>
-          <select
-            value={filter}
-            onChange={(event) => setFilter(event.target.value as SetFilter)}
-          >
-            <option value="pending">Pending</option>
-            <option value="completed">Completed</option>
-          </select>
+        <label className="completed-toggle">
+          <input
+            className="switch"
+            type="checkbox"
+            role="switch"
+            checked={showCompleted}
+            onChange={(event) => setShowCompleted(event.target.checked)}
+          />
+          Show completed sets
         </label>
       </div>
 
@@ -156,12 +158,11 @@ export function BracketWorkspace({
       ) : rounds.length === 0 ? (
         <div className="empty-state">
           <h2>
-            {`No ${filter} sets${search === "" ? "" : ` match "${search}"`}${poolLabel === undefined ? "" : ` in ${poolLabel}`}`}
+            {`No ${showCompleted ? "" : "pending "}sets${search === "" ? "" : ` match "${search}"`}${poolLabel === undefined ? "" : ` in ${poolLabel}`}`}
           </h2>
-          <p>
-            {search === "" ? "Choose the other set-state filter" : "Clear the search or choose the other set-state filter"}
-            {poolLabel === undefined ? "." : ". You can also check another pool."}
-          </p>
+          {suggestions.length > 0 && (
+            <p>{`You can ${new Intl.ListFormat("en", { type: "disjunction" }).format(suggestions)}.`}</p>
+          )}
         </div>
       ) : (
         <div className="rounds" aria-label={`${heading} bracket`}>

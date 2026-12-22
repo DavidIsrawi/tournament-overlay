@@ -177,7 +177,8 @@ share equal space on either side of **Go live** above the bracket. Each phase
 has one named tab. When the active phase has multiple pools, a row of pool
 buttons appears beneath the tabs with the selected pool in Octagon Purple. Long
 rows scroll sideways and keep the selected pool in view. The bracket heading
-and empty states name the selected pool. Rounds stack vertically in chronological order with clear navy
+and empty states name the selected pool. Completed sets stay hidden until the
+**Show completed sets** switch adds them to the pending ones. Rounds stack vertically in chronological order with clear navy
 headers; sets wrap into a dense
 responsive grid so wheel, trackpad, keyboard, and touch follow the natural page
 axis. The toolbar beneath the player rows keeps **Swap sides**, **Refresh data**,
@@ -225,7 +226,7 @@ The dashboard uses shallow structural shadows: the command bar floats over conte
 
 ## Shapes
 
-The signature shape is a fitted plate with opposing asymmetric corners: usually `7px 15px`, `7px 17px`, or the more pronounced `10px 30px` overlay plate. Score boxes mirror each other across port and starboard. Circles are reserved for the helm, status dots, and compact numeric badges. Pills are reserved for small status labels.
+The signature shape is a fitted plate with opposing asymmetric corners: usually `7px 15px`, `7px 17px`, or the more pronounced `10px 30px` overlay plate. Overlay score boxes mirror each other across port and starboard; the dashboard's purple and teal score boxes share one shape. Circles are reserved for the helm, status dots, and compact numeric badges. Pills are reserved for small status labels.
 
 ## Components
 
@@ -251,6 +252,9 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 ### Cards / Containers
 
 - **Set cards:** warm paper, subtle fleck material, left state rail, and asymmetric corners. Selected cards add a purple outline; completed cards use teal on the state rail.
+- **Notices:** Loading, stale-data, and error messages float in a stack at the
+  bottom right, so they never move the broadcast desk or bracket. Errors use
+  Danger; everything else uses Warning.
 - **Broadcast desk:** Raised Navy with a restrained diagonal texture and brass
   bottom edge. A filled green dot and darker navy mark the on-air set. Preview
   uses an outlined dot and muted sand (`#d6c8b1`) and teal (`#aebfbe`) plates.
