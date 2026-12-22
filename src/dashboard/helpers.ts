@@ -44,6 +44,12 @@ function labelChoices<T extends { readonly name: string }>(choices: readonly T[]
   });
 }
 
+// StartGG identifies most pools with a bare code such as "2" or "B12".
+function poolName(identifier: string): string {
+  const name = identifier.trim();
+  return /^(?:[a-z]{1,2}\d*|\d+)$/i.test(name) ? `Pool ${name}` : name;
+}
+
 export function buildBracketPhases(groups: readonly NormalizedPhaseGroup[]) {
   // Older snapshots only carry the phase name.
   const phases = Map.groupBy(groups, (group) =>
@@ -52,8 +58,15 @@ export function buildBracketPhases(groups: readonly NormalizedPhaseGroup[]) {
   return labelChoices(Array.from(phases, ([id, members]) => ({
     id,
     name: members[0]?.phaseName ?? "",
-    groups: labelChoices(members),
+    groups: labelChoices(members.map((group) => ({ ...group, name: poolName(group.name) }))),
   })));
+}
+
+export type BracketPhase = ReturnType<typeof buildBracketPhases>[number];
+export type BracketPool = BracketPhase["groups"][number];
+
+export function poolToOpen(phase: BracketPhase, lastPoolId: string | undefined): BracketPool | undefined {
+  return phase.groups.find((group) => group.id === lastPoolId) ?? phase.groups[0];
 }
 
 export function formatTime(value: string | null): string {

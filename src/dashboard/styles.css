@@ -446,28 +446,36 @@ summary:focus-visible {
 
 .phase-tabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  gap: 8px 20px;
   min-height: 64px;
   padding: 9px 24px;
   background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
 
-.phase-tabs .filter-field {
+.pool-picker {
+  position: relative;
   display: flex;
-  align-items: center;
   gap: 8px;
-  flex-shrink: 0;
-  max-width: 40%;
+  flex: 0 0 calc(100% + 10px);
+  /* Room for focus outlines, which scroll containers clip. */
+  margin: 0 -5px;
+  padding: 5px;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
-.phase-tabs .filter-field > span {
-  margin: 0;
+.pool-picker .button {
+  flex: none;
 }
 
-.phase-tabs select {
-  min-width: 0;
+.pool-picker .button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--purple);
+  border-color: var(--deep);
+  cursor: default;
 }
 
 .phase-tabs__choices {
@@ -1488,9 +1496,6 @@ summary:focus-visible {
   }
 
   .phase-tabs {
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 8px;
     padding-inline: 16px;
   }
 
@@ -1500,17 +1505,6 @@ summary:focus-visible {
 
   .phase-tabs__choices button {
     padding-inline: 6px;
-  }
-
-  .phase-tabs .filter-field {
-    display: block;
-    flex: 1 1 120px;
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .phase-tabs .filter-field > span {
-    margin-bottom: 5px;
   }
 
   .bracket {

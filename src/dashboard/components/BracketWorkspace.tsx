@@ -67,11 +67,14 @@ function AnchorIcon(): ReactNode {
 export function BracketWorkspace({
   state,
   phaseLabel,
+  poolLabel,
   send,
   disabled,
 }: {
   readonly state: ServerState;
   readonly phaseLabel: string;
+  // Undefined unless the phase has more than one pool.
+  readonly poolLabel: string | undefined;
   readonly send: (command: ClientCommand) => boolean;
   readonly disabled: boolean;
 }): ReactNode {
@@ -84,6 +87,8 @@ export function BracketWorkspace({
     () => buildVisibleRounds(group?.sets ?? [], query, filter),
     [filter, group?.sets, query],
   );
+  const heading = poolLabel === undefined ? phaseLabel : `${phaseLabel} · ${poolLabel}`;
+  const search = query.trim();
   const visibleSetCount = rounds.reduce(
     (total, round) => total + round.sets.length,
     0,
@@ -93,7 +98,7 @@ export function BracketWorkspace({
     <main className="bracket">
       <div className="bracket__tools">
         <div>
-          <h1>{phaseLabel}</h1>
+          <h1>{heading}</h1>
           <p>
             {state.operator.autoTakeEnabled
               ? "Select the next set before the live set ends. Auto-live takes it on air after a 10-second countdown."
@@ -143,13 +148,23 @@ export function BracketWorkspace({
           <h2>Loading bracket</h2>
           <p>{state.connection.message ?? "Fetching sets from StartGG…"}</p>
         </div>
+      ) : !group.setsLoaded && rounds.length === 0 ? (
+        <div className="empty-state">
+          <h2>Sets not loaded</h2>
+          <p>{state.connection.message ?? "Refresh data to load this bracket."}</p>
+        </div>
       ) : rounds.length === 0 ? (
         <div className="empty-state">
-          <h2>No sets match</h2>
-          <p>Clear the search or choose the other set-state filter.</p>
+          <h2>
+            {`No ${filter} sets${search === "" ? "" : ` match "${search}"`}${poolLabel === undefined ? "" : ` in ${poolLabel}`}`}
+          </h2>
+          <p>
+            {search === "" ? "Choose the other set-state filter" : "Clear the search or choose the other set-state filter"}
+            {poolLabel === undefined ? "." : ". You can also check another pool."}
+          </p>
         </div>
       ) : (
-        <div className="rounds" aria-label={`${phaseLabel} bracket`}>
+        <div className="rounds" aria-label={`${heading} bracket`}>
           {rounds.map((round) => (
             <section className="round" key={round.name}>
               <header>

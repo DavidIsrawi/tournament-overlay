@@ -1,5 +1,6 @@
 import { useTournamentSocket } from "../shared/browser-client.ts";
 import { BracketWorkspace } from "./components/BracketWorkspace.tsx";
+import { PoolPicker } from "./components/PoolPicker.tsx";
 import { SceneRail } from "./components/SceneRail.tsx";
 import { TokenSetup } from "./components/TokenSetup.tsx";
 import { AboutUpdates } from "./components/AboutUpdates.tsx";
@@ -8,6 +9,7 @@ import {
   buildBracketPhases,
   connectionNotice,
   formatTime,
+  poolToOpen,
   type StatusTone,
 } from "./helpers.ts";
 import {
@@ -42,6 +44,18 @@ export function App(): ReactNode {
       setShowEventSetup(false);
     }
   }, [state?.event?.id]);
+  const lastPools = useRef(new Map<string, string>());
+  const phases = buildBracketPhases(state?.event?.phaseGroups ?? []);
+  const selectedPoolId = state?.operator.selectedPhaseGroupId ?? null;
+  const activePhase = phases.find((phase) =>
+    phase.groups.some((group) => group.id === selectedPoolId),
+  );
+  const activePhaseId = activePhase?.id;
+  useEffect(() => {
+    if (activePhaseId !== undefined && selectedPoolId !== null) {
+      lastPools.current.set(activePhaseId, selectedPoolId);
+    }
+  }, [activePhaseId, selectedPoolId]);
   const aboutButton = useRef<HTMLButtonElement>(null);
   const closeAbout = (): void => {
     setShowAbout(false);
@@ -97,10 +111,7 @@ export function App(): ReactNode {
   }
 
   const notice = connectionNotice(state.connection, null);
-  const phases = buildBracketPhases(state.event?.phaseGroups ?? []);
-  const activePhase = phases.find((phase) =>
-    phase.groups.some((group) => group.id === state.operator.selectedPhaseGroupId),
-  );
+  const pools = activePhase !== undefined && activePhase.groups.length > 1 ? activePhase.groups : [];
   const selectGroup = (phaseGroupId: string): void => {
     sendCommand({ type: "phase.select", phaseGroupId });
   };
@@ -238,11 +249,13 @@ export function App(): ReactNode {
                 key={phase.id}
                 disabled={!connected || (current && pending("phase.select"))}
                 aria-current={current ? "page" : undefined}
-                onClick={current ? undefined : () => selectGroup(first.id)}
+                onClick={current ? undefined : () => {
+                  selectGroup((poolToOpen(phase, lastPools.current.get(phase.id)) ?? first).id);
+                }}
               >
                 {phase.label}
                 {phase.groups.length > 1 ? (
-                  <small>{phase.groups.length} groups</small>
+                  <small>{phase.groups.length} pools</small>
                 ) : first.setsLoaded && (
                   <small>{setCountLabel(first.sets.length)}</small>
                 )}
@@ -250,29 +263,19 @@ export function App(): ReactNode {
             );
           })}
         </div>
-        {activePhase && activePhase.groups.length > 1 && (
-          <label className="filter-field">
-            <span>Group</span>
-            <select
-              value={state.operator.selectedPhaseGroupId ?? ""}
-              disabled={!connected}
-              onChange={(event) => selectGroup(event.target.value)}
-            >
-              {activePhase.groups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.label}
-                  {group.setsLoaded && ` · ${setCountLabel(group.sets.length)}`}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <PoolPicker
+          pools={pools}
+          selectedId={selectedPoolId}
+          disabled={!connected}
+          onSelect={selectGroup}
+        />
       </nav>
 
       <div className="workspace">
         <BracketWorkspace
           state={state}
           phaseLabel={activePhase?.label ?? "Bracket"}
+          poolLabel={pools.find((pool) => pool.id === selectedPoolId)?.label}
           send={sendCommand}
           disabled={!connected || pending("set.select")}
         />

@@ -8,6 +8,7 @@ import { deriveOverlayView, serverStateSchema, type ServerState } from "../../sh
 import type { PendingCommand } from "../../shared/command-tracker.ts";
 import { useTournamentSocket } from "../../shared/browser-client.ts";
 import { App } from "../App.tsx";
+import { buildBracketPhases, poolToOpen } from "../helpers.ts";
 import { SceneRail } from "./SceneRail.tsx";
 
 vi.mock("../../shared/browser-client.ts", () => ({
@@ -83,24 +84,49 @@ describe("bracket navigation", () => {
     ],
   };
 
-  it("groups repeated identifiers by phase and selects the saved group", () => {
+  it("groups repeated identifiers by phase and selects the saved pool", () => {
     const html = renderDashboard({
       ...state, event, operator: { ...state.operator, selectedPhaseGroupId: "group-2" },
     });
-    expect(html).toContain('aria-current="page">Pools<small>2 groups</small>');
+    expect(html).toContain('aria-current="page">Pools<small>2 pools</small>');
     expect(html).toContain(">Top 8<small>1 set</small>");
-    expect(html).toContain('<option value="group-1">1</option>');
-    expect(html).toContain('<option value="group-2" selected="">2</option>');
-    expect(html).not.toContain('<option value="finals"');
+    expect(html).toContain("<h1>Pools · Pool 2</h1>");
+    expect(html).toContain('aria-pressed="false">Pool 1</button>');
+    expect(html).toContain('aria-pressed="true">Pool 2</button>');
+    expect(html.match(/aria-pressed="(?:true|false)">Pool /g)).toHaveLength(2);
     expect(html).not.toContain("<small>…</small>");
   });
 
-  it("omits the group picker on a single-group phase", () => {
+  it("omits the pool picker on a single-pool phase", () => {
     const html = renderDashboard({
       ...state, event, operator: { ...state.operator, selectedPhaseGroupId: "finals" },
     });
     expect(html).toContain('aria-current="page">Top 8');
-    expect(html).not.toContain(">Group</span>");
+    expect(html).toContain("<h1>Top 8</h1>");
+    expect(html).not.toContain('aria-label="Pools"');
+  });
+
+  it("names an empty pool, but not when its sets failed to load", () => {
+    const empty = (setsLoaded: boolean): string => renderDashboard({
+      ...state,
+      connection: { ...state.connection, status: "stale", message: "StartGG did not respond." },
+      event: {
+        ...event,
+        phaseGroups: event.phaseGroups.map((group) =>
+          group.id === "group-2" ? { ...group, setsLoaded, sets: [] } : group),
+      },
+      operator: { ...state.operator, selectedPhaseGroupId: "group-2" },
+    });
+    expect(empty(true)).toContain("<h2>No pending sets in Pool 2</h2>");
+    expect(empty(false)).toContain("<h2>Sets not loaded</h2><p>StartGG did not respond.</p>");
+    expect(empty(false)).not.toContain("No pending sets");
+  });
+
+  it("reopens the last pool viewed in a phase, or the first if it is gone", () => {
+    const [phase] = buildBracketPhases(event.phaseGroups);
+    expect(poolToOpen(phase!, "group-2")?.id).toBe("group-2");
+    expect(poolToOpen(phase!, "removed")?.id).toBe("group-1");
+    expect(poolToOpen(phase!, undefined)?.id).toBe("group-1");
   });
 
   it("keeps same-named StartGG phases separate through a server snapshot", () => {
@@ -119,11 +145,11 @@ describe("bracket navigation", () => {
     expect(html).toContain(">Pools</button>");
     expect(html).toContain('aria-current="page">Pools (2)</button>');
     expect(html).toContain("<h1>Pools (2)</h1>");
-    expect(html).not.toContain(">Group</span>");
+    expect(html).not.toContain('aria-label="Pools"');
   });
 
-  it("reserves real group identifiers before labeling unnamed groups", () => {
-    const nodes = [null, "1", "Unnamed 1", " ", "Pools"].map((displayIdentifier, id) => ({ id, displayIdentifier }));
+  it("reserves real pool identifiers before labeling unnamed pools", () => {
+    const nodes = [null, "1", "Unnamed 1", " ", "Pool 1", "B12"].map((displayIdentifier, id) => ({ id, displayIdentifier }));
     const normalized = normalizeStartGgEvent({
       event: {
         id: 10, name: "Singles", slug: pools.slug, tournament: { name: "Open" },
@@ -133,11 +159,9 @@ describe("bracket navigation", () => {
     const html = renderDashboard({
       ...state, event: normalized, operator: { ...state.operator, selectedPhaseGroupId: "0" },
     });
-    expect(html).toContain('<option value="0" selected="">Unnamed 2</option>');
-    expect(html).toContain('<option value="1">1</option>');
-    expect(html).toContain('<option value="2">Unnamed 1</option>');
-    expect(html).toContain('<option value="3">Unnamed 3</option>');
-    expect(html).toContain('<option value="4">Pools</option>');
+    const picker = html.slice(html.indexOf('aria-label="Pools"'), html.indexOf("</nav>"));
+    const labels = [...picker.matchAll(/aria-pressed="(?:true|false)">([^<]+)<\/button>/g)].map(([, label]) => label);
+    expect(labels).toEqual(["Unnamed 2", "Pool 1", "Unnamed 1", "Unnamed 3", "Pool 1 (2)", "Pool B12"]);
   });
 });
 
