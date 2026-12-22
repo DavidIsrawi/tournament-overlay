@@ -448,9 +448,25 @@ summary:focus-visible {
   background: var(--bad);
 }
 
+.notice--info {
+  flex-wrap: wrap;
+  color: var(--deep);
+  background: var(--sand);
+}
+
 .notice span:nth-child(2) {
   flex: 1;
   min-width: 0;
+}
+
+.notice--info span:nth-child(2) {
+  flex-basis: 130px;
+}
+
+.notice__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .notice strong,

@@ -252,9 +252,9 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 ### Cards / Containers
 
 - **Set cards:** warm paper, subtle fleck material, left state rail, and asymmetric corners. Selected cards add a purple outline; completed cards use teal on the state rail.
-- **Notices:** Loading, stale-data, and error messages float in a stack at the
-  bottom right, so they never move the broadcast desk or bracket. Errors use
-  Danger; everything else uses Warning.
+- **Notices:** Loading, stale-data, error, and update messages float in a stack
+  at the bottom right, so they never move the broadcast desk or bracket. Errors
+  use Danger, available updates use Chart Sand, and everything else uses Warning.
 - **Broadcast desk:** Raised Navy with a restrained diagonal texture and brass
   bottom edge. A filled green dot and darker navy mark the on-air set. Preview
   uses an outlined dot and muted sand (`#d6c8b1`) and teal (`#aebfbe`) plates.
@@ -273,7 +273,9 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
   section without hiding or interrupting the live controls. It shows installed
   and dashboard versions, a startup check preference, a manual check, and
   platform-specific downloads and instructions. When a newer release is
-  available, the same action shows a quiet sand badge with its version.
+  available, the same action shows a quiet sand badge with its version, and a
+  notice offers **View** and **Dismiss**. Dismissing the notice or closing
+  this section hides it for that version; the badge stays.
   Failures remain local to this section.
 
 ## Do's and Don'ts

@@ -180,9 +180,11 @@ and refuses to replace or uninstall a running executable.
 ## Updates and saved settings
 
 By default, the local server checks GitHub for a newer stable release when it
-starts, at most once every 24 hours. If a release is available, select **Update
-available** in the dashboard header or on the first-run screen to see the
-release notes, download, and installation steps. Update notices never appear in OBS.
+starts, at most once every 24 hours. If a release is available, the dashboard
+shows a notice. Select **View** to see the release notes, download, and
+installation steps, or **Dismiss** to hide the notice until a newer version is
+released. The **Update available** badge stays in the dashboard header and on the
+first-run screen. Update notices never appear in OBS.
 
 To opt out, open **About & updates** (or the **Update available** badge) and
 uncheck **Check GitHub for updates on startup**. You can still use **Check for
