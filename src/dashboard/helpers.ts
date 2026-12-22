@@ -4,7 +4,6 @@ import type {
   NormalizedSet,
 } from "../shared/contracts.ts";
 
-export type SetFilter = "pending" | "completed";
 export type StatusTone = "good" | "warn" | "bad" | "muted";
 
 export interface VisibleRound {
@@ -109,7 +108,7 @@ function providerTone(status: ConnectionState["status"]): StatusTone {
 export function buildVisibleRounds(
   sets: readonly NormalizedSet[],
   query: string,
-  filter: SetFilter,
+  showCompleted: boolean,
 ): readonly VisibleRound[] {
   const normalizedQuery = query.trim().toLowerCase();
   const byRound = new Map<
@@ -123,11 +122,7 @@ export function buildVisibleRounds(
       `${set.identifier} ${set.round.name} ${entrantLabel(set)}`
         .toLowerCase()
         .includes(normalizedQuery);
-    const matchesFilter =
-      filter === "pending"
-        ? set.state === "pending" || set.state === "active"
-        : set.state === "completed";
-    if (!matchesQuery || !matchesFilter) {
+    if (!matchesQuery || (!showCompleted && set.state === "completed")) {
       continue;
     }
 

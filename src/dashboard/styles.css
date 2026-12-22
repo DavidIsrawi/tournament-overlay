@@ -138,8 +138,7 @@ summary:focus-visible {
   min-width: 0;
 }
 
-.event-loader label > span,
-.filter-field > span {
+.event-loader label > span {
   display: block;
   margin: 0 0 5px 2px;
   color: #daddea;
@@ -151,7 +150,6 @@ summary:focus-visible {
 
 .event-loader input,
 .event-loader select,
-.filter-field select,
 .search-field {
   min-height: 42px;
   color: var(--deep);
@@ -161,8 +159,7 @@ summary:focus-visible {
 }
 
 .event-loader input,
-.event-loader select,
-.filter-field select {
+.event-loader select {
   width: 100%;
   padding: 0 12px;
 }
@@ -418,13 +415,33 @@ summary:focus-visible {
   background: #e9626b;
 }
 
+.notices {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  display: grid;
+  gap: 10px;
+  width: min(400px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
 .notice {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 24px;
+  padding: 12px 16px;
   color: #fff;
   background: var(--warn);
+  border: 2px solid var(--deep);
+  border-radius: var(--radius-control);
+  box-shadow: 0 6px 14px rgba(32, 41, 66, 0.28);
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+
+.notice .button {
+  flex: none;
 }
 
 .notice--error {
@@ -433,6 +450,7 @@ summary:focus-visible {
 
 .notice span:nth-child(2) {
   flex: 1;
+  min-width: 0;
 }
 
 .notice strong,
@@ -526,12 +544,13 @@ summary:focus-visible {
 
 .bracket {
   min-width: 0;
-  padding: 26px 24px 48px;
+  /* Bottom room lets the last sets scroll clear of a floating notice. */
+  padding: 26px 24px 120px;
 }
 
 .bracket__tools {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(280px, 440px) 132px;
+  grid-template-columns: minmax(220px, 1fr) minmax(240px, 440px) auto;
   align-items: end;
   gap: 16px;
   margin-bottom: 22px;
@@ -570,8 +589,26 @@ summary:focus-visible {
   background: transparent;
 }
 
-.filter-field > span {
+.completed-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.completed-toggle .switch {
   color: var(--ink-muted);
+  background: #fffdf7;
+  border-color: #747b90;
+}
+
+.completed-toggle .switch:checked {
+  color: #fff;
+  background: var(--purple);
+  border-color: var(--purple);
 }
 
 .rounds {
@@ -891,13 +928,12 @@ summary:focus-visible {
   place-items: center;
   color: #fff;
   background: var(--purple);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-panel-mirrored);
   font-size: 18px;
 }
 
 .scene-player--2 b {
   background: var(--teal);
-  border-radius: var(--radius-panel-mirrored);
 }
 
 .scene .button--quiet {
@@ -921,11 +957,6 @@ summary:focus-visible {
 .scene__warning {
   color: #ffd486;
   font-weight: 600;
-}
-
-.scene > .scene__warning {
-  padding: 8px 0;
-  font-size: 14px;
 }
 
 .scene__toolbar {
@@ -973,35 +1004,36 @@ summary:focus-visible {
   cursor: pointer;
 }
 
-.auto-take-setting input {
+.switch {
   appearance: none;
+  flex: none;
   margin: 0;
   width: 32px;
   height: 20px;
   padding: 3px;
+  color: var(--paper);
   background: var(--deep);
   border: 1px solid #aeb6ca;
   border-radius: var(--radius-pill);
   cursor: inherit;
 }
 
-.auto-take-setting input::before {
+.switch::before {
   content: "";
   display: block;
   width: 12px;
   height: 12px;
   border-radius: var(--radius-circle);
   background: currentColor;
-  color: var(--paper);
 }
 
-.auto-take-setting input:checked {
+.switch:checked {
+  color: var(--deep);
   background: var(--sand);
   border-color: var(--sand);
 }
 
-.auto-take-setting input:checked::before {
-  color: var(--deep);
+.switch:checked::before {
   transform: translateX(12px);
 }
 
@@ -1016,11 +1048,6 @@ summary:focus-visible {
 .auto-take-setting:has(:disabled) {
   cursor: not-allowed;
   opacity: 0.65;
-}
-
-.scene > .notice {
-  margin-bottom: 12px;
-  border-radius: var(--radius-small);
 }
 
 .scene__toolbar .scene__settings-toggle {
@@ -1508,7 +1535,7 @@ summary:focus-visible {
   }
 
   .bracket {
-    padding: 20px 16px 36px;
+    padding: 20px 16px 120px;
   }
 
   .bracket__tools {
@@ -1581,6 +1608,11 @@ summary:focus-visible {
 
   .scene__freshness {
     font-size: 11px;
+  }
+
+  .notices {
+    right: 16px;
+    bottom: 16px;
   }
 
   .setup-screen {

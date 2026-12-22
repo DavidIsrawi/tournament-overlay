@@ -24,6 +24,31 @@ function StatusDot({ tone }: { readonly tone: StatusTone }): ReactNode {
   return <span className={`status-dot status-dot--${tone}`} aria-hidden="true" />;
 }
 
+function Notice({
+  tone,
+  variant,
+  title,
+  message,
+  children,
+}: {
+  readonly tone: StatusTone;
+  readonly variant: "error" | "warning";
+  readonly title: string;
+  readonly message: string;
+  readonly children?: ReactNode;
+}): ReactNode {
+  return (
+    <div className={`notice notice--${variant}`} role={variant === "error" ? "alert" : "status"}>
+      <StatusDot tone={tone} />
+      <span>
+        <strong>{title}</strong>
+        <small>{message}</small>
+      </span>
+      {children}
+    </div>
+  );
+}
+
 function setCountLabel(count: number): string {
   return `${String(count)} ${count === 1 ? "set" : "sets"}`;
 }
@@ -207,34 +232,12 @@ export function App(): ReactNode {
 
       {showAbout && <AboutUpdates updates={updates} onClose={closeAbout} />}
 
-      {notice !== null && (
-        <div className={`notice notice--${notice.variant}`} role="status">
-          <StatusDot tone={notice.tone} />
-          <span>
-            <strong>{notice.title}</strong>
-            <small>{notice.message}</small>
-          </span>
-          {notice.canRetry && (
-            <button
-              className="button button--small"
-              type="button"
-              disabled={!connected || pending("refresh")}
-              onClick={() => sendCommand({ type: "refresh" })}
-            >
-              Try again
-            </button>
-          )}
-        </div>
-      )}
-
       <SceneRail
         state={state}
         send={sendCommand}
         connected={connected}
         pendingCommands={pendingCommands}
-        error={error}
         failedCommand={failedCommand}
-        dismissError={dismissError}
       />
 
       <nav className="phase-tabs" aria-label="Bracket phases">
@@ -283,6 +286,36 @@ export function App(): ReactNode {
           send={sendCommand}
           disabled={!connected || pending("set.select")}
         />
+      </div>
+
+      <div className="notices">
+        {notice !== null && (
+          <Notice {...notice}>
+            {notice.canRetry && (
+              <button
+                className="button button--small"
+                type="button"
+                disabled={!connected || pending("refresh")}
+                onClick={() => sendCommand({ type: "refresh" })}
+              >
+                Try again
+              </button>
+            )}
+          </Notice>
+        )}
+        {state.liveConnection.message !== null && (
+          <Notice
+            tone="warn"
+            variant="warning"
+            title="Live set update failed"
+            message={state.liveConnection.message}
+          />
+        )}
+        {error !== null && (
+          <Notice tone="bad" variant="error" title="Action needs attention" message={error}>
+            <button className="button button--small" type="button" onClick={dismissError}>Dismiss</button>
+          </Notice>
+        )}
       </div>
     </div>
   );
