@@ -106,19 +106,7 @@ describe("bracket navigation", () => {
     expect(html).not.toContain('aria-label="Pools"');
   });
 
-  it.each([[8, false], [9, true]])("with %s pools, uses the searchable field: %s", (count, searchable) => {
-    const phaseGroups = Array.from({ length: count }, (_, index) => ({
-      ...pools.phaseGroups[0]!, id: `pool-${String(index)}`, name: `B${String(index + 1)}`,
-    }));
-    const html = renderDashboard({
-      ...state, event: { ...pools, phaseGroups }, operator: { ...state.operator, selectedPhaseGroupId: "pool-1" },
-    });
-    expect(html.includes('role="combobox"')).toBe(searchable);
-    expect(html.includes('aria-pressed="true">Pool B2</button>')).toBe(!searchable);
-    expect(html).toContain("<h1>Pools · Pool B2</h1>");
-  });
-
-  it("names an empty pool and offers the others, but not when its sets failed to load", () => {
+  it("names an empty pool, but not when its sets failed to load", () => {
     const empty = (setsLoaded: boolean): string => renderDashboard({
       ...state,
       connection: { ...state.connection, status: "stale", message: "StartGG did not respond." },
@@ -130,7 +118,6 @@ describe("bracket navigation", () => {
       operator: { ...state.operator, selectedPhaseGroupId: "group-2" },
     });
     expect(empty(true)).toContain("<h2>No pending sets in Pool 2</h2>");
-    expect(empty(true)).toMatch(/aria-label="Other pools"><button[^>]*>Pool 1<\/button><\/div>/);
     expect(empty(false)).toContain("<h2>Sets not loaded</h2><p>StartGG did not respond.</p>");
     expect(empty(false)).not.toContain("No pending sets");
   });
@@ -162,7 +149,7 @@ describe("bracket navigation", () => {
   });
 
   it("reserves real pool identifiers before labeling unnamed pools", () => {
-    const nodes = [null, "1", "Unnamed 1", " ", "Pool 1"].map((displayIdentifier, id) => ({ id, displayIdentifier }));
+    const nodes = [null, "1", "Unnamed 1", " ", "Pool 1", "B12"].map((displayIdentifier, id) => ({ id, displayIdentifier }));
     const normalized = normalizeStartGgEvent({
       event: {
         id: 10, name: "Singles", slug: pools.slug, tournament: { name: "Open" },
@@ -174,7 +161,7 @@ describe("bracket navigation", () => {
     });
     const picker = html.slice(html.indexOf('aria-label="Pools"'), html.indexOf("</nav>"));
     const labels = [...picker.matchAll(/aria-pressed="(?:true|false)">([^<]+)<\/button>/g)].map(([, label]) => label);
-    expect(labels).toEqual(["Unnamed 2", "Pool 1", "Unnamed 1", "Unnamed 3", "Pool 1 (2)"]);
+    expect(labels).toEqual(["Unnamed 2", "Pool 1", "Unnamed 1", "Unnamed 3", "Pool 1 (2)", "Pool B12"]);
   });
 });
 

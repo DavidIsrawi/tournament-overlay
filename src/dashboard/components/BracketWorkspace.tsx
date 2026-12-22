@@ -5,10 +5,8 @@ import type {
 } from "../../shared/contracts.ts";
 import {
   buildVisibleRounds,
-  type BracketPool,
   type SetFilter,
 } from "../helpers.ts";
-import { POOL_BUTTON_LIMIT } from "./PoolPicker.tsx";
 import {
   useMemo,
   useState,
@@ -69,20 +67,16 @@ function AnchorIcon(): ReactNode {
 export function BracketWorkspace({
   state,
   phaseLabel,
-  pools,
-  onSelectPool,
+  poolLabel,
   send,
   disabled,
-  connected,
 }: {
   readonly state: ServerState;
   readonly phaseLabel: string;
-  // Empty unless the phase has more than one pool.
-  readonly pools: readonly BracketPool[];
-  readonly onSelectPool: (poolId: string) => void;
+  // Undefined unless the phase has more than one pool.
+  readonly poolLabel: string | undefined;
   readonly send: (command: ClientCommand) => boolean;
   readonly disabled: boolean;
-  readonly connected: boolean;
 }): ReactNode {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<SetFilter>("pending");
@@ -93,11 +87,7 @@ export function BracketWorkspace({
     () => buildVisibleRounds(group?.sets ?? [], query, filter),
     [filter, group?.sets, query],
   );
-  const poolLabel = pools.find((pool) => pool.id === group?.id)?.label;
   const heading = poolLabel === undefined ? phaseLabel : `${phaseLabel} · ${poolLabel}`;
-  const otherPools = pools.length <= POOL_BUTTON_LIMIT
-    ? pools.filter((pool) => pool.id !== group?.id)
-    : [];
   const search = query.trim();
   const visibleSetCount = rounds.reduce(
     (total, round) => total + round.sets.length,
@@ -172,21 +162,6 @@ export function BracketWorkspace({
             {search === "" ? "Choose the other set-state filter" : "Clear the search or choose the other set-state filter"}
             {poolLabel === undefined ? "." : ". You can also check another pool."}
           </p>
-          {otherPools.length > 0 && (
-            <div className="empty-state__pools" role="group" aria-label="Other pools">
-              {otherPools.map((pool) => (
-                <button
-                  className="button button--quiet button--small"
-                  type="button"
-                  key={pool.id}
-                  disabled={!connected}
-                  onClick={() => onSelectPool(pool.id)}
-                >
-                  {pool.label}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       ) : (
         <div className="rounds" aria-label={`${heading} bracket`}>

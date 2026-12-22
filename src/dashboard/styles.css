@@ -139,8 +139,7 @@ summary:focus-visible {
 }
 
 .event-loader label > span,
-.filter-field > span,
-.pool-combobox label {
+.filter-field > span {
   display: block;
   margin: 0 0 5px 2px;
   color: #daddea;
@@ -153,7 +152,6 @@ summary:focus-visible {
 .event-loader input,
 .event-loader select,
 .filter-field select,
-.pool-combobox input,
 .search-field {
   min-height: 42px;
   color: var(--deep);
@@ -457,101 +455,27 @@ summary:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 
-.pool-buttons,
-.empty-state__pools {
+.pool-picker {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+  flex: 0 0 calc(100% + 10px);
+  /* Room for focus outlines, which scroll containers clip. */
+  margin: 0 -5px;
+  padding: 5px;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
-.pool-buttons {
-  flex-basis: 100%;
-  padding-bottom: 5px;
+.pool-picker .button {
+  flex: none;
 }
 
-.pool-buttons .button[aria-pressed="true"] {
+.pool-picker .button[aria-pressed="true"] {
   color: #fff;
   background: var(--purple);
   border-color: var(--deep);
   cursor: default;
-}
-
-.pool-combobox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.pool-combobox label {
-  margin: 0;
-}
-
-.pool-combobox > div {
-  position: relative;
-  width: 200px;
-}
-
-.pool-combobox input {
-  width: 100%;
-  padding: 0 36px 0 12px;
-}
-
-.pool-combobox svg {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 18px;
-  fill: none;
-  stroke: var(--ink-muted);
-  stroke-width: 2;
-  pointer-events: none;
-}
-
-.pool-combobox ul,
-.pool-combobox p {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 4px);
-  right: 0;
-  left: 0;
-  max-height: 280px;
-  margin: 0;
-  padding: 4px;
-  overflow-y: auto;
-  background: #fffdf7;
-  border: 2px solid #8d94a8;
-  border-radius: var(--radius-small);
-  box-shadow: 0 4px 8px rgba(32, 41, 66, 0.1);
-}
-
-.pool-combobox ul:empty {
-  display: none;
-}
-
-.pool-combobox p {
-  padding: 10px 12px;
-  color: var(--ink-muted);
-}
-
-.pool-combobox li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 36px;
-  padding: 4px 8px;
-  list-style: none;
-  border-radius: var(--radius-small);
-  cursor: pointer;
-}
-
-.pool-combobox li:hover,
-.pool-combobox li[data-active] {
-  background: #ded9cc;
-}
-
-.pool-combobox li[aria-selected="true"] {
-  color: var(--purple);
-  font-weight: 800;
 }
 
 .phase-tabs__choices {
@@ -646,8 +570,7 @@ summary:focus-visible {
   background: transparent;
 }
 
-.filter-field > span,
-.pool-combobox label {
+.filter-field > span {
   color: var(--ink-muted);
 }
 
@@ -1344,11 +1267,6 @@ summary:focus-visible {
   margin: 14px 0 6px;
 }
 
-.empty-state__pools {
-  justify-content: center;
-  margin-top: 18px;
-}
-
 .empty-state p {
   max-width: 54ch;
   margin: 0;
@@ -1587,11 +1505,6 @@ summary:focus-visible {
 
   .phase-tabs__choices button {
     padding-inline: 6px;
-  }
-
-  .pool-combobox,
-  .pool-combobox > div {
-    flex: 1;
   }
 
   .bracket {

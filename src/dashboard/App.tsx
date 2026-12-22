@@ -263,26 +263,21 @@ export function App(): ReactNode {
             );
           })}
         </div>
-        {pools.length > 0 && (
-          <PoolPicker
-            key={activePhase?.id}
-            pools={pools}
-            selectedId={selectedPoolId}
-            disabled={!connected}
-            onSelect={selectGroup}
-          />
-        )}
+        <PoolPicker
+          pools={pools}
+          selectedId={selectedPoolId}
+          disabled={!connected}
+          onSelect={selectGroup}
+        />
       </nav>
 
       <div className="workspace">
         <BracketWorkspace
           state={state}
           phaseLabel={activePhase?.label ?? "Bracket"}
-          pools={pools}
-          onSelectPool={selectGroup}
+          poolLabel={pools.find((pool) => pool.id === selectedPoolId)?.label}
           send={sendCommand}
           disabled={!connected || pending("set.select")}
-          connected={connected}
         />
       </div>
     </div>
