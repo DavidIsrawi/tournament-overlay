@@ -9,13 +9,39 @@ import type { PendingCommand } from "../../shared/command-tracker.ts";
 import { useTournamentSocket } from "../../shared/browser-client.ts";
 import { App } from "../App.tsx";
 import { buildBracketPhases, poolToOpen } from "../helpers.ts";
+import { useUpdates } from "../useUpdates.ts";
 import { SceneRail } from "./SceneRail.tsx";
 
 vi.mock("../../shared/browser-client.ts", () => ({
   useTournamentSocket: vi.fn(),
 }));
 
+vi.mock("../useUpdates.ts", () => ({
+  useUpdates: vi.fn(),
+}));
+
+function mockUpdates(latestVersion: string | null, enabled = true): void {
+  vi.mocked(useUpdates).mockReturnValue({
+    enabled,
+    result: latestVersion === null ? null : {
+      checkedAt: "2026-12-22T12:00:00.000Z",
+      installedVersion: "1.0.0",
+      latestVersion,
+      status: "available",
+      releaseUrl: `https://github.com/DavidIsrawi/tournament-overlay/releases/tag/v${latestVersion}`,
+      download: null,
+      checksumsUrl: null,
+    },
+    error: null,
+    settingsError: null,
+    pending: null,
+    saveEnabled: () => Promise.resolve(),
+    check: () => Promise.resolve(),
+  });
+}
+
 beforeEach(() => {
+  mockUpdates(null);
   vi.stubGlobal("window", { location: { protocol: "http:", hostname: "localhost", origin: "http://localhost:3100" } });
 });
 
@@ -282,6 +308,24 @@ describe("broadcast controls", () => {
     expect(notices).toContain("Loading Pools bracket…");
     expect(notices).toContain("StartGG did not respond.");
     expect(notices).toMatch(/role="alert">.*The previous set could not be loaded\..*>Dismiss<\/button>/);
+  });
+
+  it("announces an update until that version is dismissed", () => {
+    const state = scene();
+    const notice = /class="notice notice--info" role="status">.*Version 1\.1\.0<.*>View<\/button>.*>Dismiss<\/button>/;
+    mockUpdates("1.1.0");
+    expect(renderDashboard(state)).toMatch(notice);
+    expect(renderDashboard({ ...state, providers: [] })).toMatch(notice);
+
+    vi.stubGlobal("window", { ...window, localStorage: { getItem: () => "1.1.0" } });
+    const dismissed = renderDashboard(state);
+    expect(dismissed).not.toContain("notice--info");
+    expect(dismissed).toContain("Update available · v1.1.0");
+
+    mockUpdates("1.2.0");
+    expect(renderDashboard(state)).toContain(">Version 1.2.0<");
+    mockUpdates("1.2.0", false);
+    expect(renderDashboard(state)).not.toContain("notice--info");
   });
 
   it("offers a retry only for the preview that failed to go live", () => {

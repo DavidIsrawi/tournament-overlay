@@ -79,6 +79,25 @@ export function formatTime(value: string | null): string {
   }).format(new Date(value));
 }
 
+const DISMISSED_UPDATE_KEY = "dismissed-update";
+
+// Browsers can block storage. A dismissal then lasts until the page reloads.
+export function readDismissedUpdate(): string | null {
+  try {
+    return window.localStorage.getItem(DISMISSED_UPDATE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveDismissedUpdate(version: string): void {
+  try {
+    window.localStorage.setItem(DISMISSED_UPDATE_KEY, version);
+  } catch {
+    return;
+  }
+}
+
 export function overlayUrl(): string {
   if (import.meta.env.DEV) {
     return `${window.location.protocol}//${window.location.hostname}:5174/overlay/`;

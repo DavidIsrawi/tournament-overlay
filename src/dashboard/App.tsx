@@ -10,6 +10,8 @@ import {
   connectionNotice,
   formatTime,
   poolToOpen,
+  readDismissedUpdate,
+  saveDismissedUpdate,
   type StatusTone,
 } from "./helpers.ts";
 import {
@@ -32,7 +34,7 @@ function Notice({
   children,
 }: {
   readonly tone: StatusTone;
-  readonly variant: "error" | "warning";
+  readonly variant: "error" | "warning" | "info";
   readonly title: string;
   readonly message: string;
   readonly children?: ReactNode;
@@ -63,6 +65,7 @@ export function App(): ReactNode {
   const updates = useUpdates(state?.startedAt);
   const available = updates.enabled && updates.result?.status === "available" ? updates.result.latestVersion : null;
   const aboutLabel = available === null ? "About & updates" : `Update available · v${available}`;
+  const [dismissedUpdate, setDismissedUpdate] = useState(readDismissedUpdate);
   const [showEventSetup, setShowEventSetup] = useState(false);
   useEffect(() => {
     if (state?.event?.id !== undefined) {
@@ -116,6 +119,35 @@ export function App(): ReactNode {
     );
   }
 
+  const dismissUpdate = (version: string): void => {
+    saveDismissedUpdate(version);
+    setDismissedUpdate(version);
+  };
+  const updateNotice = available !== null && available !== dismissedUpdate && !showAbout && (
+    <Notice
+      tone="good"
+      variant="info"
+      title="Update available"
+      message={`Version ${available}`}
+    >
+      <div className="notice__actions">
+        <button
+          className="button button--small"
+          type="button"
+          onClick={() => {
+            dismissUpdate(available);
+            setShowAbout(true);
+          }}
+        >
+          View
+        </button>
+        <button className="button button--small button--quiet" type="button" onClick={() => dismissUpdate(available)}>
+          Dismiss
+        </button>
+      </div>
+    </Notice>
+  );
+
   const startGgProvider = state.providers.find(
     (provider) => provider.id === "startgg",
   );
@@ -125,13 +157,16 @@ export function App(): ReactNode {
       return <div className="setup-screen"><AboutUpdates updates={updates} onClose={closeAbout} /></div>;
     }
     return (
-      <TokenSetup
-        canCancel={startGgProvider?.configured === true}
-        onCancel={() => setShowTokenSetup(false)}
-        onSaved={() => setShowTokenSetup(false)}
-        aboutLabel={aboutLabel}
-        onAbout={() => setShowAbout(true)}
-      />
+      <>
+        <TokenSetup
+          canCancel={startGgProvider?.configured === true}
+          onCancel={() => setShowTokenSetup(false)}
+          onSaved={() => setShowTokenSetup(false)}
+          aboutLabel={aboutLabel}
+          onAbout={() => setShowAbout(true)}
+        />
+        <div className="notices">{updateNotice}</div>
+      </>
     );
   }
 
@@ -316,6 +351,7 @@ export function App(): ReactNode {
             <button className="button button--small" type="button" onClick={dismissError}>Dismiss</button>
           </Notice>
         )}
+        {updateNotice}
       </div>
     </div>
   );
