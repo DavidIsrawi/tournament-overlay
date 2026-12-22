@@ -274,8 +274,8 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
   and dashboard versions, a startup check preference, a manual check, and
   platform-specific downloads and instructions. When a newer release is
   available, the same action shows a quiet sand badge with its version, and a
-  notice offers **View** and **Dismiss**. Either choice hides the notice
-  for that version; the badge stays.
+  notice offers **View** and **Dismiss**. Dismissing the notice or closing
+  this section hides it for that version; the badge stays.
   Failures remain local to this section.
 
 ## Do's and Don'ts

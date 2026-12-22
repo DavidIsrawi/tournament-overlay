@@ -85,7 +85,14 @@ export function App(): ReactNode {
     }
   }, [activePhaseId, selectedPoolId]);
   const aboutButton = useRef<HTMLButtonElement>(null);
+  const dismissUpdate = (): void => {
+    if (available === null) return;
+    saveDismissedUpdate(available);
+    setDismissedUpdate(available);
+  };
   const closeAbout = (): void => {
+    // The panel already showed the update, so its notice shouldn't return.
+    dismissUpdate();
     setShowAbout(false);
     aboutButton.current?.focus();
   };
@@ -119,10 +126,6 @@ export function App(): ReactNode {
     );
   }
 
-  const dismissUpdate = (version: string): void => {
-    saveDismissedUpdate(version);
-    setDismissedUpdate(version);
-  };
   const updateNotice = available !== null && available !== dismissedUpdate && !showAbout && (
     <Notice
       tone="good"
@@ -131,17 +134,10 @@ export function App(): ReactNode {
       message={`Version ${available}`}
     >
       <div className="notice__actions">
-        <button
-          className="button button--small"
-          type="button"
-          onClick={() => {
-            dismissUpdate(available);
-            setShowAbout(true);
-          }}
-        >
+        <button className="button button--small" type="button" onClick={() => setShowAbout(true)}>
           View
         </button>
-        <button className="button button--small button--quiet" type="button" onClick={() => dismissUpdate(available)}>
+        <button className="button button--small button--quiet" type="button" onClick={dismissUpdate}>
           Dismiss
         </button>
       </div>
@@ -257,7 +253,7 @@ export function App(): ReactNode {
               type="button"
               ref={aboutButton}
               aria-expanded={showAbout}
-              onClick={() => setShowAbout(!showAbout)}
+              onClick={showAbout ? closeAbout : () => setShowAbout(true)}
             >
               {aboutLabel}
             </button>

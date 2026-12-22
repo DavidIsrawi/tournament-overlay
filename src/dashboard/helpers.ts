@@ -81,7 +81,6 @@ export function formatTime(value: string | null): string {
 
 const DISMISSED_UPDATE_KEY = "dismissed-update";
 
-// Browsers can block storage. A dismissal then lasts until the page reloads.
 export function readDismissedUpdate(): string | null {
   try {
     return window.localStorage.getItem(DISMISSED_UPDATE_KEY);
@@ -94,7 +93,7 @@ export function saveDismissedUpdate(version: string): void {
   try {
     window.localStorage.setItem(DISMISSED_UPDATE_KEY, version);
   } catch {
-    return;
+    // Browsers can block storage. The dismissal then lasts until the page reloads.
   }
 }
 

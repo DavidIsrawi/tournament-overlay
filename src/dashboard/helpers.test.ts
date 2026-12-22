@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   ConnectionState,
   NormalizedSet,
@@ -7,6 +7,8 @@ import type {
 import {
   buildVisibleRounds,
   connectionNotice,
+  readDismissedUpdate,
+  saveDismissedUpdate,
 } from "./helpers.ts";
 
 function set(
@@ -156,5 +158,32 @@ describe("connectionNotice", () => {
       tone: "good",
       variant: "warning",
     });
+  });
+});
+
+describe("dismissed update", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("remembers the dismissed version", () => {
+    const saved = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => saved.get(key) ?? null,
+        setItem: (key: string, value: string) => saved.set(key, value),
+      },
+    });
+    expect(readDismissedUpdate()).toBeNull();
+    saveDismissedUpdate("1.1.0");
+    expect(readDismissedUpdate()).toBe("1.1.0");
+  });
+
+  it("keeps working when the browser blocks storage", () => {
+    vi.stubGlobal("window", {
+      get localStorage(): Storage {
+        throw new Error("Storage is blocked");
+      },
+    });
+    expect(() => saveDismissedUpdate("1.1.0")).not.toThrow();
+    expect(readDismissedUpdate()).toBeNull();
   });
 });
