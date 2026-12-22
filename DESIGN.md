@@ -174,8 +174,10 @@ wrapping for unfamiliar names instead of an ellipsis.
 The dashboard begins with a compact application header and collapsible event
 setup, followed by a sticky full-width broadcast desk. **On air** and **Preview**
 share equal space on either side of **Go live** above the bracket. Each phase
-has one named tab. A **Group** picker appears only when the active phase has
-multiple groups. Rounds stack vertically in chronological order with clear navy
+has one named tab. When the active phase has multiple pools, a row of pool
+buttons appears beneath the tabs with the selected pool in Octagon Purple; above
+eight pools, a searchable **Pool** field replaces the row. The bracket heading
+and empty states name the selected pool. Rounds stack vertically in chronological order with clear navy
 headers; sets wrap into a dense
 responsive grid so wheel, trackpad, keyboard, and touch follow the natural page
 axis. The toolbar beneath the player rows keeps **Swap sides**, **Refresh data**,

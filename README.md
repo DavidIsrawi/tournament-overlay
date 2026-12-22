@@ -59,8 +59,11 @@ Open:
    `STARTGG_API_TOKEN`.
 4. In the dashboard, choose **StartGG**, enter an event URL or slug, and load it.
 5. Choose a phase by name. Repeated names get a number, such as **Pools (2)**.
-   If a phase has multiple groups, the first opens by default. Use **Group**
-   to switch between them. Groups without an identifier appear as **Unnamed 1**,
+   If a phase has multiple pools, the first opens by default and the bracket
+   heading names the one you're viewing. Switch with the pool buttons, or with
+   the searchable **Pool** field when a phase has more than eight. Returning to
+   a phase reopens the last pool you viewed there. Search covers the selected
+   pool only. Pools without an identifier appear as **Unnamed 1**,
    **Unnamed 2**, and so on.
 6. Select a set to preview, then press **Go live** to put it on air.
 

@@ -5,8 +5,10 @@ import type {
 } from "../../shared/contracts.ts";
 import {
   buildVisibleRounds,
+  type BracketPool,
   type SetFilter,
 } from "../helpers.ts";
+import { POOL_BUTTON_LIMIT } from "./PoolPicker.tsx";
 import {
   useMemo,
   useState,
@@ -67,13 +69,20 @@ function AnchorIcon(): ReactNode {
 export function BracketWorkspace({
   state,
   phaseLabel,
+  pools,
+  onSelectPool,
   send,
   disabled,
+  connected,
 }: {
   readonly state: ServerState;
   readonly phaseLabel: string;
+  // Empty unless the phase has more than one pool.
+  readonly pools: readonly BracketPool[];
+  readonly onSelectPool: (poolId: string) => void;
   readonly send: (command: ClientCommand) => boolean;
   readonly disabled: boolean;
+  readonly connected: boolean;
 }): ReactNode {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<SetFilter>("pending");
@@ -84,6 +93,12 @@ export function BracketWorkspace({
     () => buildVisibleRounds(group?.sets ?? [], query, filter),
     [filter, group?.sets, query],
   );
+  const poolLabel = pools.find((pool) => pool.id === group?.id)?.label;
+  const heading = poolLabel === undefined ? phaseLabel : `${phaseLabel} · ${poolLabel}`;
+  const otherPools = pools.length <= POOL_BUTTON_LIMIT
+    ? pools.filter((pool) => pool.id !== group?.id)
+    : [];
+  const search = query.trim();
   const visibleSetCount = rounds.reduce(
     (total, round) => total + round.sets.length,
     0,
@@ -93,7 +108,7 @@ export function BracketWorkspace({
     <main className="bracket">
       <div className="bracket__tools">
         <div>
-          <h1>{phaseLabel}</h1>
+          <h1>{heading}</h1>
           <p>
             {state.operator.autoTakeEnabled
               ? "Select the next set before the live set ends. Auto-live takes it on air after a 10-second countdown."
@@ -143,13 +158,38 @@ export function BracketWorkspace({
           <h2>Loading bracket</h2>
           <p>{state.connection.message ?? "Fetching sets from StartGG…"}</p>
         </div>
+      ) : !group.setsLoaded && rounds.length === 0 ? (
+        <div className="empty-state">
+          <h2>Sets not loaded</h2>
+          <p>{state.connection.message ?? "Refresh data to load this bracket."}</p>
+        </div>
       ) : rounds.length === 0 ? (
         <div className="empty-state">
-          <h2>No sets match</h2>
-          <p>Clear the search or choose the other set-state filter.</p>
+          <h2>
+            {`No ${filter} sets${search === "" ? "" : ` match "${search}"`}${poolLabel === undefined ? "" : ` in ${poolLabel}`}`}
+          </h2>
+          <p>
+            {search === "" ? "Choose the other set-state filter" : "Clear the search or choose the other set-state filter"}
+            {poolLabel === undefined ? "." : ". You can also check another pool."}
+          </p>
+          {otherPools.length > 0 && (
+            <div className="empty-state__pools" role="group" aria-label="Other pools">
+              {otherPools.map((pool) => (
+                <button
+                  className="button button--quiet button--small"
+                  type="button"
+                  key={pool.id}
+                  disabled={!connected}
+                  onClick={() => onSelectPool(pool.id)}
+                >
+                  {pool.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
-        <div className="rounds" aria-label={`${phaseLabel} bracket`}>
+        <div className="rounds" aria-label={`${heading} bracket`}>
           {rounds.map((round) => (
             <section className="round" key={round.name}>
               <header>
