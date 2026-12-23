@@ -59,6 +59,6 @@ flare or plate movement.
 | Round | Avenir Next | 18 px | 900 |
 | Phase | Avenir Next | 17 px | 900 |
 | Tournament / event | Avenir Next | 18 / 17 px | 900 |
-| Sponsor / player details | Avenir Next | 15 px | 900 / 850 |
+| Sponsor / player details | Avenir Next | 15 / 17 px | 900 / 850 |
 
 [Styles and animation timings](../../../src/overlay/templates/split-neutral/styles.css) · [Crest](../../../src/overlay/templates/split-neutral/crest.svg)

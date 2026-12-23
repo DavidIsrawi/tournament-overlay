@@ -7,7 +7,7 @@
   position: absolute;
   top: 54px;
   width: 500px;
-  height: 115px;
+  height: 119px;
 }
 
 .series-port {
@@ -95,7 +95,7 @@
   display: flex;
   gap: 6px;
   width: 452px;
-  height: 51px;
+  height: 55px;
   padding-top: 9px;
   overflow: hidden;
   justify-content: flex-end;
@@ -111,11 +111,11 @@
 .chip-probe {
   display: flex;
   flex: 0 0 auto;
-  height: 34px;
+  height: 38px;
   align-items: center;
-  gap: 7px;
-  padding: 0 11px;
-  font-size: 15px;
+  gap: 8px;
+  padding: 0 12px;
+  font-size: 17px;
   font-weight: 850;
   white-space: nowrap;
 }
@@ -123,7 +123,7 @@
 .chip b,
 .chip-probe b {
   flex: none;
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -135,7 +135,7 @@
 .chip-flag {
   flex: 0 0 auto;
   font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 400;
   line-height: 1;
 }
