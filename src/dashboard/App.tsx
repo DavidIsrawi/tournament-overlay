@@ -6,6 +6,7 @@ import { TokenSetup } from "./components/TokenSetup.tsx";
 import { AboutUpdates } from "./components/AboutUpdates.tsx";
 import { useUpdates } from "./useUpdates.ts";
 import {
+  bracketShowsLoading,
   buildBracketPhases,
   connectionNotice,
   formatTime,
@@ -100,6 +101,18 @@ export function App(): ReactNode {
   const eventInput = eventDraft ?? state?.operator.eventInput ?? "";
   const connected = socketStatus === "connected";
   const pending = (type: string): boolean => pendingCommands.some((command) => command.type === type);
+  const loadingEvent = pending("event.load");
+  const selectingPool = pending("phase.select");
+  const wasLoadingEvent = useRef(false);
+  useEffect(() => {
+    // Loading the same event again doesn't change its ID, so close setup here too.
+    // Opening a pool cancels the load, which leaves setup open.
+    if (wasLoadingEvent.current && !loadingEvent && connected && !selectingPool &&
+        failedCommand?.type !== "event.load") {
+      setShowEventSetup(false);
+    }
+    wasLoadingEvent.current = loadingEvent;
+  }, [loadingEvent, connected, selectingPool, failedCommand]);
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -166,7 +179,7 @@ export function App(): ReactNode {
     );
   }
 
-  const notice = connectionNotice(state.connection, null);
+  const notice = bracketShowsLoading(state) ? null : connectionNotice(state.connection, null);
   const pools = activePhase !== undefined && activePhase.groups.length > 1 ? activePhase.groups : [];
   const selectGroup = (phaseGroupId: string): void => {
     sendCommand({ type: "phase.select", phaseGroupId });
@@ -210,9 +223,9 @@ export function App(): ReactNode {
           <button
             className="button button--load"
             type="submit"
-            disabled={!connected || pending("event.load")}
+            disabled={!connected || loadingEvent}
           >
-            {pending("event.load") ? "Loading…" : "Load event"}
+            {loadingEvent ? "Loading…" : "Load event"}
           </button>
         </form>}
 

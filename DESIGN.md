@@ -254,7 +254,9 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 - **Set cards:** warm paper, subtle fleck material, left state rail, and asymmetric corners. Selected cards add a purple outline; completed cards use teal on the state rail.
 - **Notices:** Loading, stale-data, error, and update messages float in a stack
   at the bottom right, so they never move the broadcast desk or bracket. Errors
-  use Danger, available updates use Chart Sand, and everything else uses Warning.
+  use Danger, loading and available updates use Chart Sand, and everything else
+  uses Warning. The loading notice appears only while sets are on screen;
+  otherwise the bracket area says what's loading.
 - **Broadcast desk:** Raised Navy with a restrained diagonal texture and brass
   bottom edge. A filled green dot and darker navy mark the on-air set. Preview
   uses an outlined dot and muted sand (`#d6c8b1`) and teal (`#aebfbe`) plates.

@@ -48,16 +48,36 @@ describe("CommandTracker", () => {
     const tracker = new CommandTracker();
     tracker.begin("refresh", { type: "refresh" });
     tracker.fail("refresh", "Offline");
-    tracker.reconcileBracket("stale");
+    tracker.reconcileBracket("stale", "event");
     expect(tracker.error?.message).toBe("Offline");
-    tracker.reconcileBracket("fresh");
+    tracker.reconcileBracket("fresh", "event");
     expect(tracker.error).toBeNull();
     tracker.begin("take", { type: "live.take", eventId: "event", setId: "set" });
     tracker.fail("take", "Cannot load the next set");
-    tracker.reconcileBracket("fresh");
+    tracker.reconcileBracket("fresh", "event");
     expect(tracker.error).toEqual({
       message: "Cannot load the next set",
       command: { type: "live.take", eventId: "event", setId: "set" },
     });
+  });
+
+  it("keeps a failed event change until a different event loads", () => {
+    const tracker = new CommandTracker();
+    tracker.reconcileBracket("fresh", "event-1");
+    tracker.begin("load", { type: "event.load", providerId: "startgg", input: "typo" });
+    tracker.fail("load", "Use a full event slug");
+    tracker.reconcileBracket("fresh", "event-1");
+    expect(tracker.error?.message).toBe("Use a full event slug");
+    tracker.reconcileBracket("fresh", "event-2");
+    expect(tracker.error).toBeNull();
+  });
+
+  it("clears a failed first load once a retry brings the event in", () => {
+    const tracker = new CommandTracker();
+    tracker.reconcileBracket("idle", null);
+    tracker.begin("load", { type: "event.load", providerId: "startgg", input: "event-1" });
+    tracker.fail("load", "Offline");
+    tracker.reconcileBracket("fresh", "event-1");
+    expect(tracker.error).toBeNull();
   });
 });

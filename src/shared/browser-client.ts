@@ -128,7 +128,10 @@ export function useTournamentSocket(
           attempts = 0;
           setSocketStatus("connected");
           setError(null);
-          commandsRef.current.reconcileBracket(message.data.state.connection.status);
+          commandsRef.current.reconcileBracket(
+            message.data.state.connection.status,
+            message.data.state.event?.id ?? null,
+          );
           updateCommands();
           const events = deriveOverlayAnimationEvents(
             stateRef.current?.overlay ?? null,
