@@ -191,7 +191,7 @@
   text-transform: uppercase;
 }
 
-.minimal-freshness {
+.minimal-reconnecting {
   position: absolute;
   top: 160px;
   left: 50%;
@@ -213,7 +213,7 @@
   text-transform: uppercase;
 }
 
-.minimal-freshness span {
+.minimal-reconnecting span {
   width: 9px;
   height: 9px;
   background: #a23b42;

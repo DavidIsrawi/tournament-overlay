@@ -209,7 +209,7 @@
   white-space: nowrap;
 }
 
-.series-freshness {
+.series-reconnecting {
   position: absolute;
   top: 237px;
   left: 50%;
@@ -223,7 +223,7 @@
   text-transform: uppercase;
 }
 
-.series-freshness span {
+.series-reconnecting span {
   width: 9px;
   height: 9px;
   border-radius: 50%;

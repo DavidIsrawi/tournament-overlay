@@ -62,7 +62,7 @@ export function SeriesScoreboard({
         </strong>
       </div>
       {!connected && (
-        <div className="series-freshness">
+        <div className="series-reconnecting">
           <span aria-hidden="true" />
           Server reconnecting
         </div>
