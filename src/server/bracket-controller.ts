@@ -299,6 +299,7 @@ export class BracketController {
         failure: {
           action: error.code === "persistence_failed" ? "save_settings" : action,
           retryable,
+          failedAt: new Date().toISOString(),
         },
       },
     });

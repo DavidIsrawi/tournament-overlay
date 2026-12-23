@@ -351,7 +351,7 @@ describe("broadcast controls", () => {
       event: null,
       connection: {
         ...state.connection, status: "error", message: "Use an event URL from start.gg.",
-        failure: { action: "load_event", retryable },
+        failure: { action: "load_event", retryable, failedAt: "2026-12-22T12:00:00.000Z" },
       },
       operator: { ...state.operator, eventInput: "https://example.com" },
     });

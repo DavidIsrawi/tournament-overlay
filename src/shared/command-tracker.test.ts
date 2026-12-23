@@ -5,6 +5,7 @@ import { CommandTracker } from "./command-tracker.ts";
 import {
   deriveOverlayView,
   type AutoTakeState,
+  type BracketAction,
   type BracketConnectionState,
   operatorStateSchema,
 } from "./contracts.ts";
@@ -29,6 +30,11 @@ function snapshot({ connection = {}, eventId = null, onAir = null, visible = tru
     overlay: { ...deriveOverlayView(1, null, null, presentation, "fresh"), setId: onAir },
     autoTake,
   };
+}
+
+function timedOut(action: BracketAction, second: number): ReturnType<typeof snapshot> {
+  const failure = { action, retryable: true, failedAt: `2026-12-22T12:00:0${String(second)}.000Z` };
+  return snapshot({ connection: { status: "stale", message: "Timed out", failure }, eventId: "current" });
 }
 
 function countdown(setId: string): AutoTakeState {
@@ -133,7 +139,7 @@ describe("CommandTracker", () => {
   it("leaves a failure the connection already reports to that notice, even while it retries", () => {
     const tracker = new CommandTracker();
     tracker.begin("refresh", { type: "refresh" });
-    tracker.reconcile(snapshot({ connection: { status: "stale", message: "Timed out" } }));
+    tracker.reconcile(timedOut("refresh_bracket", 1));
     tracker.fail("refresh", "Timed out");
     expect(tracker.error).toBeNull();
     expect(tracker.pending).toEqual([]);
@@ -152,23 +158,39 @@ describe("CommandTracker", () => {
     expect(tracker.error).toBeNull();
   });
 
-  it.each([
-    ["the current event's failed refresh", "refresh_bracket", "Timed out"],
-    ["its own failed load", "load_event", undefined],
-  ] as const)("tells a failed event load from %s when the text matches", (_case, action, reported) => {
+  it.each(["load_bracket", "refresh_bracket"] as const)(
+    "tells a failed event change from the current event's earlier %s failure with the same text", (action) => {
+      const change = { type: "event.load", providerId: "startgg", input: "next" } as const;
+      const kept = new CommandTracker();
+      kept.reconcile(timedOut(action, 1));
+      kept.begin("load", change);
+      kept.reconcile(snapshot({ connection: { status: "loading", message: "Loading…" }, eventId: "current" }));
+      kept.reconcile(timedOut(action, 1));
+      kept.fail("load", "Timed out");
+      expect(kept.error?.command).toEqual(change);
+
+      // Reloading the same event keeps its ID, but its pool failing again is a new failure.
+      const reloaded = new CommandTracker();
+      reloaded.reconcile(timedOut(action, 1));
+      reloaded.begin("load", change);
+      reloaded.reconcile(timedOut(action, 2));
+      reloaded.fail("load", "Timed out");
+      expect(reloaded.error).toBeNull();
+    },
+  );
+
+  it("reports unreadable settings once, however many commands they block", () => {
     const tracker = new CommandTracker();
-    tracker.begin("load", { type: "event.load", providerId: "startgg", input: "next" });
-    tracker.reconcile(snapshot({
-      connection: { status: "stale", message: "Timed out", failure: { action, retryable: true } },
-    }));
-    tracker.fail("load", "Timed out");
-    expect(tracker.error?.message).toBe(reported);
+    tracker.reconcile(timedOut("restore_settings", 1));
+    tracker.begin("swap", { type: "presentation.swap" });
+    tracker.fail("swap", "Timed out");
+    expect(tracker.error).toBeNull();
   });
 
   it("reports a failed Go live even when the bracket failed for the same reason", () => {
     const tracker = new CommandTracker();
     tracker.begin("take", take);
-    tracker.reconcile(snapshot({ connection: { status: "stale", message: "Timed out" } }));
+    tracker.reconcile(timedOut("refresh_bracket", 1));
     tracker.fail("take", "Timed out");
     expect(tracker.error?.command).toEqual(take);
   });

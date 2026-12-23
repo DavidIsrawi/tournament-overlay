@@ -228,7 +228,7 @@ export class TournamentService {
             ...IDLE_CONNECTION,
             status: "error",
             message: this.#restoreError.message,
-            failure: { action: "restore_settings", retryable: false },
+            failure: { action: "restore_settings", retryable: false, failedAt: new Date().toISOString() },
           },
         });
       },

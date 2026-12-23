@@ -153,13 +153,13 @@ describe("connectionNotice", () => {
     ["stale", "save_settings", "Couldn't save settings", "warning"],
   ] as const)("titles a %s connection by what failed: %s", (status, action, title, variant) => {
     expect(connectionNotice({
-      ...connection(status, "Request failed"), failure: { action, retryable: true },
+      ...connection(status, "Request failed"), failure: { action, retryable: true, failedAt: "2026-12-22T12:00:00.000Z" },
     })).toMatchObject({ canRetry: true, message: "Request failed", title, variant });
   });
 
   it("offers a retry only when the server says one can work", () => {
     const failed = (retryable: boolean) => connectionNotice({
-      ...connection("error", "Use an event URL from start.gg."), failure: { action: "load_event", retryable },
+      ...connection("error", "Use an event URL from start.gg."), failure: { action: "load_event", retryable, failedAt: "2026-12-22T12:00:00.000Z" },
     });
     expect(failed(false)?.canRetry).toBe(false);
     expect(failed(true)?.canRetry).toBe(true);
@@ -176,7 +176,7 @@ describe("retryCommand", () => {
   const failed = (action: BracketAction) => ({
     ...initial,
     operator: { ...initial.operator, eventInput: "old-event" },
-    connection: { ...connection("stale", "Offline"), failure: { action, retryable: true } },
+    connection: { ...connection("stale", "Offline"), failure: { action, retryable: true, failedAt: "2026-12-22T12:00:00.000Z" } },
   });
 
   it("loads the event now in the field instead of the one that failed", () => {

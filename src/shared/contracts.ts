@@ -150,6 +150,8 @@ export interface BracketConnectionState extends ConnectionState {
   readonly failure: {
     readonly action: BracketAction;
     readonly retryable: boolean;
+    // Tells a new failure from an earlier one that reads the same.
+    readonly failedAt: string;
   } | null;
 }
 
@@ -412,6 +414,7 @@ const bracketConnectionStateSchema = connectionStateSchema.extend({
   failure: z.object({
     action: z.enum(BRACKET_ACTIONS),
     retryable: z.boolean(),
+    failedAt: z.iso.datetime(),
   }).nullable(),
 });
 

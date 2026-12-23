@@ -11,15 +11,20 @@ export interface CommandError {
   readonly command: ClientCommand | null;
 }
 
+interface TrackedCommand {
+  readonly command: ClientCommand;
+  readonly previousFailureAt: string | null;
+}
+
 export class CommandTracker {
-  readonly #pending = new Map<string, ClientCommand>();
+  readonly #pending = new Map<string, TrackedCommand>();
   #error: CommandError | null = null;
   #connection: ServerState["connection"] | null = null;
   #eventId: string | null = null;
   #eventIdBeforeLoad: string | null = null;
 
   public get pending(): readonly PendingCommand[] {
-    return [...this.#pending].map(([commandId, command]) => ({ commandId, type: command.type }));
+    return [...this.#pending].map(([commandId, { command }]) => ({ commandId, type: command.type }));
   }
 
   public get error(): CommandError | null {
@@ -28,10 +33,10 @@ export class CommandTracker {
 
   public begin(commandId: string, command: ClientCommand): boolean {
     const selecting = command.type === "event.load" || command.type === "phase.select" || command.type === "set.select";
-    if (!selecting && [...this.#pending.values()].some((pending) => pending.type === command.type)) {
+    if (!selecting && [...this.#pending.values()].some((pending) => pending.command.type === command.type)) {
       return false;
     }
-    this.#pending.set(commandId, command);
+    this.#pending.set(commandId, { command, previousFailureAt: this.#connection?.failure?.failedAt ?? null });
     if (command.type === "event.load") {
       this.#eventIdBeforeLoad = this.#eventId;
     }
@@ -44,7 +49,7 @@ export class CommandTracker {
   }
 
   public acknowledge(commandId: string): void {
-    const command = this.#pending.get(commandId);
+    const command = this.#pending.get(commandId)?.command;
     if (command !== undefined && this.#error?.command?.type === command.type) {
       this.#error = null;
     }
@@ -56,22 +61,23 @@ export class CommandTracker {
       this.#error = { code, message, command: null };
       return;
     }
-    const command = this.#pending.get(commandId);
-    if (command === undefined) {
+    const pending = this.#pending.get(commandId);
+    if (pending === undefined) {
       return;
     }
     this.#pending.delete(commandId);
-    if (!this.#reportedByConnection(command, message)) {
-      this.#error = { code, message, command };
+    if (!this.#reportedByConnection(pending, message)) {
+      this.#error = { code, message, command: pending.command };
     }
   }
 
   // The server publishes a failed bracket load as connection state first, and
-  // that notice follows the retries. Matching text can still be another problem:
-  // a failed Go live, or a new event failing while the current one is stale.
-  #reportedByConnection(command: ClientCommand, message: string): boolean {
-    return message === this.#connection?.message && command.type !== "live.take" &&
-      !(command.type === "event.load" && this.#connection.failure?.action === "refresh_bracket");
+  // that notice follows the retries. An older failure can have the same text.
+  // Failed settings block every command, so that one notice covers them all.
+  #reportedByConnection({ command, previousFailureAt }: TrackedCommand, message: string): boolean {
+    const failure = this.#connection?.failure;
+    return command.type !== "live.take" && message === this.#connection?.message && failure != null &&
+      (failure.failedAt !== previousFailureAt || failure.action === "restore_settings");
   }
 
   public disconnect(): void {

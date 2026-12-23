@@ -386,7 +386,7 @@ two distinct player detail fields; the other choices are `country` and `social`.
 Minimal does not display player details.
 The state carries separate `connection` (bracket) and `liveConnection`
 (broadcast set) freshness. After a failure, `connection.failure` names the action
-that failed and whether retrying can work. All messages are validated against the shared Zod
+that failed, when it failed, and whether retrying can work. All messages are validated against the shared Zod
 contracts. Reconnect uses bounded exponential delay and always resynchronizes
 from a full snapshot.
 
