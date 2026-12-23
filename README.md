@@ -79,6 +79,8 @@ and live overlay. Unresolved players keep a placeholder until they are known.
 The **On air / Preview** desk stays above the bracket while you scroll,
 including on narrow screens. Event loading collapses after setup; open
 **Change event** to browse another event without replacing the live set.
+The current bracket and preview stay in place until the new event is found, so
+a mistyped URL doesn't clear them.
 The toolbar keeps **Swap sides**, **Refresh data**, and **Auto-live** in reach as you scroll through sets. Open **Settings**
 to change the overlay design or player details, or to copy the OBS URL.
 On short windows, the broadcast desk scrolls as one viewport-bounded area so
@@ -128,6 +130,7 @@ An absent token, invalid input, provider error, or stale connection is reported 
 Each notice names what failed, such as **Couldn't refresh bracket**, and gives the reason.
 **Try again** appears only when it can work. It refreshes the bracket and keeps your place.
 After a failed event load, it loads the event in the field instead if you've edited it.
+If StartGG rejects the token, choose **API token** in the header to replace it.
 
 ## Production
 
@@ -410,6 +413,9 @@ from a full snapshot.
   bracket freshness.
 - Transient bracket-load and live-set failures retry automatically; invalid
   input, missing credentials, and missing resources require operator action.
+  If **Change event** can't find the new event, it isn't retried automatically
+  and the current bracket resumes refreshing. Once the event is found, a failed
+  pool load retries as usual.
 - Provider failures use bounded exponential backoff, capped at 120 seconds.
 - Connection state distinguishes idle, loading, fresh, stale, and error, with the last successful update exposed to clients.
 - Event metadata paginates phase groups as well as sets. Multi-participant

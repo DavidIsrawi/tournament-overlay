@@ -22,7 +22,7 @@ export interface ConnectionNotice {
   readonly message: string;
   readonly title: string;
   readonly tone: StatusTone;
-  readonly variant: "error" | "warning";
+  readonly variant: "error" | "warning" | "info";
 }
 
 function labelChoices<T extends { readonly name: string }>(choices: readonly T[]) {
@@ -118,12 +118,12 @@ function providerTone(status: ConnectionState["status"]): StatusTone {
   switch (status) {
     case "fresh":
       return "good";
-    case "loading":
     case "stale":
       return "warn";
     case "error":
       return "bad";
     case "idle":
+    case "loading":
       return "muted";
   }
 }
@@ -173,6 +173,13 @@ export function buildVisibleRounds(
     });
 }
 
+// The bracket area reports loading itself until the selected pool has all its sets.
+export function bracketShowsLoading({ connection, event, operator }: ServerState): boolean {
+  return connection.status === "loading" && !event?.phaseGroups.some(
+    (group) => group.id === operator.selectedPhaseGroupId && group.setsLoaded,
+  );
+}
+
 const BRACKET_FAILURE_TITLES: Readonly<Record<BracketAction, string>> = {
   load_event: "Couldn't load event",
   load_bracket: "Couldn't load bracket",
@@ -194,7 +201,7 @@ export function connectionNotice(connection: BracketConnectionState): Connection
       : failure === null ? "Showing last known tournament data"
         : BRACKET_FAILURE_TITLES[failure.action],
     tone: providerTone(status),
-    variant: status === "error" ? "error" : "warning",
+    variant: status === "error" ? "error" : status === "loading" ? "info" : "warning",
   };
 }
 

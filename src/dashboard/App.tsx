@@ -7,6 +7,7 @@ import { TokenSetup } from "./components/TokenSetup.tsx";
 import { AboutUpdates } from "./components/AboutUpdates.tsx";
 import { useUpdates } from "./useUpdates.ts";
 import {
+  bracketShowsLoading,
   buildBracketPhases,
   commandErrorTitle,
   connectionNotice,
@@ -105,17 +106,35 @@ export function App(): ReactNode {
   const eventInput = eventDraft ?? state?.operator.eventInput ?? "";
   const connected = socketStatus === "connected";
   const pending = (type: string): boolean => pendingCommands.some((command) => command.type === type);
+  const loadingEvent = pending("event.load");
+  const eventId = state?.event?.id;
+  const bracketFresh = state?.connection.status === "fresh";
+  // Editing the event or opening a pool clears this, which leaves setup open.
+  const reloadingEventId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (loadingEvent) return;
+    // Loading the same event again doesn't change its ID, so close setup here instead.
+    if (reloadingEventId.current !== undefined && reloadingEventId.current === eventId &&
+        connected && bracketFresh && commandError?.command?.type !== "event.load") {
+      setShowEventSetup(false);
+    }
+    reloadingEventId.current = undefined;
+  }, [loadingEvent, eventId, connected, bracketFresh, commandError]);
 
   const submittedEvent = useRef<EventInput | null>(null);
-  const sendEventCommand = (command: ClientCommand): void => {
-    if (sendCommand(command) && command.type === "event.load") {
+  const sendEventCommand = (command: ClientCommand): boolean => {
+    const sent = sendCommand(command);
+    if (sent && command.type === "event.load") {
       submittedEvent.current = command;
     }
+    return sent;
   };
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    sendEventCommand({ type: "event.load", providerId, input: eventInput });
+    if (sendEventCommand({ type: "event.load", providerId, input: eventInput })) {
+      reloadingEventId.current = eventId;
+    }
   };
 
   if (state === null || upgradeRequired) {
@@ -169,7 +188,11 @@ export function App(): ReactNode {
         <TokenSetup
           canCancel={startGgProvider?.configured === true}
           onCancel={() => setShowTokenSetup(false)}
-          onSaved={() => setShowTokenSetup(false)}
+          onSaved={() => {
+            setShowTokenSetup(false);
+            // The failure may have been the old token, and a refresh wouldn't clear it.
+            if (commandError?.command?.type === "event.load") dismissError();
+          }}
           aboutLabel={aboutLabel}
           onAbout={() => setShowAbout(true)}
         />
@@ -178,11 +201,12 @@ export function App(): ReactNode {
     );
   }
 
-  const notice = connectionNotice(state.connection);
+  const notice = bracketShowsLoading(state) ? null : connectionNotice(state.connection);
   const actionError = commandError ??
     (error === null ? null : { code: "connection_error", message: error, command: null });
   const pools = activePhase !== undefined && activePhase.groups.length > 1 ? activePhase.groups : [];
   const selectGroup = (phaseGroupId: string): void => {
+    reloadingEventId.current = undefined;
     sendCommand({ type: "phase.select", phaseGroupId });
   };
 
@@ -218,15 +242,18 @@ export function App(): ReactNode {
               required
               value={eventInput}
               placeholder="https://www.start.gg/tournament/…/event/…"
-              onChange={(event) => setEventInput(event.target.value)}
+              onChange={(event) => {
+                reloadingEventId.current = undefined;
+                setEventInput(event.target.value);
+              }}
             />
           </label>
           <button
             className="button button--load"
             type="submit"
-            disabled={!connected || pending("event.load")}
+            disabled={!connected || loadingEvent}
           >
-            {pending("event.load") ? "Loading…" : "Load event"}
+            {loadingEvent ? "Loading…" : "Load event"}
           </button>
         </form>}
 

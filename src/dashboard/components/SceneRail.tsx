@@ -256,7 +256,9 @@ export function SceneRail({
         <button
           className="button button--small button--quiet"
           type="button"
-          disabled={!connected || pending("refresh")}
+          disabled={!connected || pending("refresh") || pending("event.load") ||
+            // A saved event that failed to restore can still be refreshed.
+            (state.event === null && state.operator.eventInput.trim() === "")}
           onClick={() => send({ type: "refresh" })}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3v6h-6M3 21v-6h6M21 9a9 9 0 0 0-17-1M3 15a9 9 0 0 0 17 1" /></svg>

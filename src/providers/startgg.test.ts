@@ -729,6 +729,23 @@ describe("StartGgProvider", () => {
     }
   });
 
+  it.each([
+    { status: 400, message: "Invalid authentication token", rejected: true },
+    { status: 401, message: "Unauthorized", rejected: true },
+    { status: 403, message: "Forbidden", rejected: true },
+    { status: 400, message: "Your query complexity is too high", rejected: false },
+  ])("explains a rejected token but not other failures: $status $message", async ({ status, message, rejected }) => {
+    const provider = new StartGgProvider("token", {
+      fetch: () => Promise.resolve(jsonResponse({ success: false, message }, status)),
+      requestIntervalMs: 0,
+    });
+    await expect(provider.loadEvent("tournament/octagon/event/ultimate")).rejects.toMatchObject({
+      message: rejected
+        ? "StartGG rejected the API token. Choose API token in the header to replace it."
+        : `StartGG request failed with HTTP ${String(status)}.`,
+    });
+  });
+
   it("backs off and retries rate-limited requests", async () => {
     let requestCount = 0;
     const provider = new StartGgProvider("token", {

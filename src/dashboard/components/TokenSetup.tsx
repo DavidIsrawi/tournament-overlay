@@ -4,6 +4,11 @@ import {
   type ReactNode,
 } from "react";
 
+interface TokenStatus {
+  readonly kind: "invalid" | "failed" | "saved";
+  readonly message: string;
+}
+
 export function TokenSetup({
   canCancel,
   onCancel,
@@ -18,14 +23,14 @@ export function TokenSetup({
   readonly onAbout: () => void;
 }): ReactNode {
   const [token, setToken] = useState("");
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<TokenStatus | null>(null);
   const [saving, setSaving] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     const trimmedToken = token.trim();
     if (trimmedToken.length === 0) {
-      setStatus("Enter your StartGG API token.");
+      setStatus({ kind: "invalid", message: "Enter your StartGG API token." });
       return;
     }
     setSaving(true);
@@ -39,20 +44,21 @@ export function TokenSetup({
       if (!response.ok) {
         setStatus(
           response.status === 400
-            ? "Enter a valid StartGG API token."
-            : "The token could not be saved. Try again.",
+            ? { kind: "invalid", message: "Enter a valid StartGG API token." }
+            : { kind: "failed", message: "The token could not be saved. Try again." },
         );
         return;
       }
       setToken("");
-      setStatus("Token saved locally.");
+      setStatus({ kind: "saved", message: "Token saved locally." });
       onSaved();
     } catch (requestError) {
-      setStatus(
-        requestError instanceof Error
+      setStatus({
+        kind: "failed",
+        message: requestError instanceof Error
           ? `The local server could not save the token: ${requestError.message}`
           : "The local server could not save the token.",
-      );
+      });
     } finally {
       setSaving(false);
     }
@@ -86,8 +92,18 @@ export function TokenSetup({
               spellCheck={false}
               value={token}
               placeholder="Paste token"
+              aria-invalid={status?.kind === "invalid"}
+              aria-describedby="startgg-token-status"
               onChange={(event) => setToken(event.target.value)}
             />
+            <output
+              id="startgg-token-status"
+              className={`token-form__status${status?.kind === "saved" ? " token-form__status--saved" : ""}`}
+              htmlFor="startgg-token"
+              aria-live="polite"
+            >
+              {status?.message}
+            </output>
             <div className="token-form__actions">
               <button
                 className="button button--load"
@@ -119,9 +135,6 @@ export function TokenSetup({
           >
             Create a token in StartGG Developer Settings
           </a>
-          <output className="setup-panel__status" aria-live="polite">
-            {status}
-          </output>
           <button className="button button--small button--quiet" type="button" onClick={onAbout}>
             {aboutLabel}
           </button>

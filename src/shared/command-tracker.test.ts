@@ -194,4 +194,13 @@ describe("CommandTracker", () => {
     tracker.fail("take", "Timed out");
     expect(tracker.error?.command).toEqual(take);
   });
+
+  it("clears a failed first load once a retry brings the event in", () => {
+    const tracker = new CommandTracker();
+    tracker.reconcile(snapshot({}));
+    tracker.begin("load", { type: "event.load", providerId: "startgg", input: "event-1" });
+    tracker.fail("load", "Offline");
+    tracker.reconcile(snapshot({ connection: { status: "fresh" }, eventId: "event-1" }));
+    expect(tracker.error).toBeNull();
+  });
 });

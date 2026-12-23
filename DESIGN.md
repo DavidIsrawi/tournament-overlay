@@ -255,7 +255,9 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 - **Set cards:** warm paper, subtle fleck material, left state rail, and asymmetric corners. Selected cards add a purple outline; completed cards use teal on the state rail.
 - **Notices:** Loading, stale-data, error, and update messages float in a stack
   at the bottom right, so they never move the broadcast desk or bracket. Errors
-  use Danger, available updates use Chart Sand, and everything else uses Warning.
+  use Danger, loading and available updates use Chart Sand, and everything else
+  uses Warning. The loading notice appears only once the selected pool has fully
+  loaded; until then, the bracket area says what's loading.
   One problem gets one message, beside the control that failed or as a notice if
   there is no such control, and it ends when the problem ends. Titles say what
   failed; the text says why.

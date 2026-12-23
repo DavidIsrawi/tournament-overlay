@@ -360,6 +360,46 @@ describe("broadcast controls", () => {
     expect(failed(true)).toContain(">Try again</button>");
   });
 
+  it("reports loading in the bracket area, or in a notice once its sets are shown", () => {
+    const state = scene();
+    const loading = { ...state.connection, status: "loading" as const, message: "Loading data…" };
+    const first = renderDashboard({
+      ...state,
+      connection: loading,
+      event: null,
+      operator: { ...state.operator, selectedPhaseGroupId: null, selectedSetId: null },
+    });
+    expect(first).toContain("<p>Loading data…</p>");
+    expect(first).toContain("<h2>Loading event</h2>");
+    expect(first).not.toContain("No bracket loaded");
+    expect(first).not.toContain('class="notice ');
+
+    const pool = renderDashboard({
+      ...state,
+      connection: loading,
+      event: { ...state.event!, phaseGroups: [{ ...state.event!.phaseGroups[0]!, setsLoaded: false, sets: [] }] },
+    });
+    expect(pool).toContain("<h2>Loading bracket</h2>");
+    expect(pool.match(/Loading data…/g)).toHaveLength(1);
+
+    const refresh = renderDashboard({ ...state, connection: loading });
+    expect(refresh).toContain('class="set-card');
+    expect(refresh).toMatch(/class="notice notice--info" role="status">.*Loading data…/);
+  });
+
+  it("disables refreshing until there is an event to refresh", () => {
+    const state = scene();
+    const disabled = (eventInput: string, pendingCommands: readonly PendingCommand[] = []): boolean =>
+      /<button[^>]*disabled=""[^>]*>(?:<[^>]+>)*Refresh data<\/button>/.test(render({
+        ...state,
+        event: pendingCommands.length > 0 ? state.event : null,
+        operator: { ...state.operator, eventInput },
+      }, pendingCommands));
+    expect(disabled("")).toBe(true);
+    expect(disabled("tournament/saved/event/failed-restore")).toBe(false);
+    expect(disabled("tournament/current/event/a", [{ commandId: "load", type: "event.load" }])).toBe(true);
+  });
+
   it("announces an update until that version is dismissed", () => {
     const state = scene();
     const notice = /class="notice notice--info" role="status">.*Version 1\.1\.0<.*>View<\/button>.*>Dismiss<\/button>/;
