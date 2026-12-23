@@ -2,6 +2,7 @@ import type {
   ConnectionState,
   NormalizedPhaseGroup,
   NormalizedSet,
+  ServerState,
 } from "../shared/contracts.ts";
 
 export type StatusTone = "good" | "warn" | "bad" | "muted";
@@ -17,7 +18,7 @@ export interface ConnectionNotice {
   readonly message: string;
   readonly title: string;
   readonly tone: StatusTone;
-  readonly variant: "error" | "warning";
+  readonly variant: "error" | "warning" | "info";
 }
 
 function labelChoices<T extends { readonly name: string }>(choices: readonly T[]) {
@@ -113,12 +114,12 @@ function providerTone(status: ConnectionState["status"]): StatusTone {
   switch (status) {
     case "fresh":
       return "good";
-    case "loading":
     case "stale":
       return "warn";
     case "error":
       return "bad";
     case "idle":
+    case "loading":
       return "muted";
   }
 }
@@ -168,6 +169,13 @@ export function buildVisibleRounds(
     });
 }
 
+// The bracket area reports loading itself until the selected pool has all its sets.
+export function bracketShowsLoading({ connection, event, operator }: ServerState): boolean {
+  return connection.status === "loading" && !event?.phaseGroups.some(
+    (group) => group.id === operator.selectedPhaseGroupId && group.setsLoaded,
+  );
+}
+
 export function connectionNotice(
   connection: ConnectionState,
   socketError: string | null,
@@ -189,6 +197,6 @@ export function connectionNotice(
     message,
     title,
     tone: providerTone(connection.status),
-    variant: connection.status === "error" ? "error" : "warning",
+    variant: connection.status === "error" ? "error" : connection.status === "loading" ? "info" : "warning",
   };
 }

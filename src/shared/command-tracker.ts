@@ -7,6 +7,8 @@ export interface PendingCommand {
 
 export class CommandTracker {
   readonly #pending = new Map<string, ClientCommand>();
+  #eventId: string | null = null;
+  #eventIdBeforeLoad: string | null = null;
   #error: { readonly message: string; readonly command: ClientCommand | null } | null = null;
 
   public get pending(): readonly PendingCommand[] {
@@ -23,6 +25,9 @@ export class CommandTracker {
       return false;
     }
     this.#pending.set(commandId, command);
+    if (command.type === "event.load") {
+      this.#eventIdBeforeLoad = this.#eventId;
+    }
     if (this.#error?.command?.type === command.type) {
       this.#error = null;
     }
@@ -59,9 +64,12 @@ export class CommandTracker {
     this.#pending.clear();
   }
 
-  public reconcileBracket(status: ConnectionState["status"]): void {
+  public reconcileBracket(status: ConnectionState["status"], eventId: string | null): void {
+    this.#eventId = eventId;
     const type = this.#error?.command?.type;
-    if (status === "fresh" && (type === "event.load" || type === "phase.select" || type === "refresh")) {
+    // A failed event change leaves the previous bracket fresh, which doesn't resolve the failure.
+    const eventChanged = type === "event.load" && eventId !== this.#eventIdBeforeLoad;
+    if (status === "fresh" && (eventChanged || type === "phase.select" || type === "refresh")) {
       this.#error = null;
     }
   }
