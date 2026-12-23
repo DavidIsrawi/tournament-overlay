@@ -1,6 +1,5 @@
 import type { OverlayPlayer } from "../../../shared/contracts.ts";
 import type { OverlaySide } from "../../../shared/overlay-events.ts";
-import { overlayFreshnessLabel } from "../../helpers.ts";
 import type { ReactNode } from "react";
 import type { OverlayTemplateProps } from "../../types.ts";
 import "./styles.css";
@@ -29,8 +28,6 @@ export default function MinimalOverlay({
   view,
   connected,
 }: OverlayTemplateProps): ReactNode {
-  const freshness = overlayFreshnessLabel(connected, view.status);
-
   return (
     <div className="minimal-template" key={view.setId ?? "empty"}>
       <div className="minimal-event">
@@ -47,10 +44,10 @@ export default function MinimalOverlay({
         <Player player={view.players[1]} side="starboard" />
       </div>
 
-      {freshness !== null && (
-        <div className="minimal-freshness">
+      {!connected && (
+        <div className="minimal-reconnecting">
           <span aria-hidden="true" />
-          {freshness}
+          Server reconnecting
         </div>
       )}
     </div>

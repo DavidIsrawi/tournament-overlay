@@ -196,14 +196,14 @@
   letter-spacing: 0.22px;
 }
 
-.smashbowl-template .series-freshness {
+.smashbowl-template .series-reconnecting {
   background: var(--bowl-gold);
   border: 3px solid var(--bowl-ink);
   border-radius: 6px;
   box-shadow: var(--bowl-shadow);
 }
 
-.smashbowl-template .series-freshness span {
+.smashbowl-template .series-reconnecting span {
   background: #a22d38;
   border-radius: 50%;
 }

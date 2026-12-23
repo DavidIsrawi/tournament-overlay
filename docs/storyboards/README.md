@@ -38,8 +38,9 @@ at native resolution.
 - Unresolved players show `TBD` and `—`. A loaded player with no reported score
   starts at `0`. Empty context reads `Waiting for set` / `Operator dashboard`
   and `Tournament Overlay` / `No event loaded`.
-- The warning below the scores reads `Tournament data stale` for stale or failed
-  updates and `Server reconnecting` when disconnected. It disappears on recovery.
+- The warning below the scores reads `Server reconnecting` when the overlay loses
+  its connection and disappears on recovery. Stale tournament data and failed
+  updates appear only in the dashboard.
 
 ## Updating a storyboard
 
