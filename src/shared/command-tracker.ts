@@ -52,7 +52,7 @@ export class CommandTracker {
   public disconnect(): void {
     if (this.#pending.size > 0) {
       this.#error = {
-        message: "Connection lost before confirmation. Check the synchronized scene before trying again.",
+        message: "Server connection lost before confirmation. After reconnecting, check whether the change was made before trying again.",
         command: null,
       };
     }

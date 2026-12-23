@@ -73,14 +73,14 @@ describe("preview and broadcast separation", () => {
     expect(service.getState().connection).toMatchObject({
       status: "error",
     });
-    expect(service.getState().connection.message).toContain("No scene changes will be accepted");
+    expect(service.getState().connection.message).toContain("No changes will be accepted");
     const revision = service.getState().revision;
     await expect(service.dispatch({ type: "presentation.swap" })).rejects.toThrow("Saved settings could not be restored");
     expect(service.getState().revision).toBe(revision);
     expect(service.getState().operator.presentation.sideOrder).toBe("normal");
     expect(save).not.toHaveBeenCalled();
     service.replaceProvider(fixtureProvider());
-    expect(service.getState().connection.message).toContain("No scene changes will be accepted");
+    expect(service.getState().connection.message).toContain("No changes will be accepted");
   });
 
   it("keeps OBS empty until Take live and preserves it across set, phase and event browsing", async () => {

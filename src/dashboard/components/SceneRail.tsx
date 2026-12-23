@@ -121,32 +121,30 @@ export function SceneRail({
   const hasLive = state.overlay.setId !== null;
   const visible = state.operator.presentation.overlayVisible;
   const taking = pending("live.take") || state.autoTake?.status === "taking";
-  const switching = taking || pending("live.restore");
   const countdownSeconds = countdownAt === null ? null : Math.max(0, Math.ceil((Date.parse(countdownAt) - now) / 1_000));
   const onAir = visible && connected && hasLive && state.overlay.status === "ready";
   const liveLabel = !visible ? "Hidden" : !hasLive ? "No set" :
     !connected ? "Disconnected" : onAir ? "On air" : "Stale";
   const { lastUpdatedAt, status } = state.liveConnection;
   const fresh = connected && status === "fresh";
-  const liveStatus = !connected ? "Server disconnected" :
-    fresh ? "Updated" : status === "idle" ? "No live scores" : `Live data ${status}`;
+  const liveStatus = !connected ? "Server reconnecting…" :
+    fresh ? "Updated" : status === "idle" ? "No set on air" : `Score data ${status}`;
   const retry = !(alreadyLive && visible) && failedCommand?.type === "live.take" &&
     failedCommand.eventId === state.event?.id && failedCommand.setId === selectedSet?.id;
 
   function previewStatus(): string {
-    if (!connected) return "Server disconnected";
+    if (!connected) return "Server reconnecting…";
     if (taking) return "Refreshing scores…";
-    if (pending("live.restore")) return "Restoring previous set…";
     if (pending("set.select")) return "Loading preview…";
     if (!selectedSet) return "Select a set from the bracket";
     if (alreadyLive && visible) return "Already on air";
     if (retry) return "Couldn’t go live";
     if (preview.status === "stale") return "Preview scores may be stale";
     if (preview.players.includes(null)) return "Waiting for players";
-    return "Ready to broadcast";
+    return "Ready to go live";
   }
 
-  const autoHelp = "Select a set before the live set ends. When StartGG marks the live set completed, a cancellable 10-second countdown starts.";
+  const autoHelp = "Select a set before the on-air set ends. When StartGG marks the on-air set completed, a cancellable 10-second countdown starts.";
   const url = overlayUrl();
   const activeTemplate =
     OVERLAY_TEMPLATES.find(
@@ -175,15 +173,15 @@ export function SceneRail({
             {liveStatus}
             {lastUpdatedAt !== null && `${fresh ? " " : " · "}${formatTime(lastUpdatedAt)}`}
           </p>
-          {!visible && (hasLive || switching) && (
+          {!visible && (hasLive || taking) && (
             <button
               className="button button--quiet button--small"
               type="button"
               disabled={!connected || pending("overlay.visibility")}
-              onClick={() => send({ type: "overlay.visibility", visible: !switching })}
+              onClick={() => send({ type: "overlay.visibility", visible: !taking })}
             >
-              {pending("overlay.visibility") ? "Updating output…" :
-                switching ? "Cancel transition" : "Show overlay"}
+              {pending("overlay.visibility") ? "Updating overlay…" :
+                taking ? "Cancel transition" : "Show overlay"}
             </button>
           )}
         </SceneBoard>
@@ -212,7 +210,7 @@ export function SceneRail({
         <button
           className="button button--load scene__take"
           type="button"
-          disabled={!connected || selectedSet === null || (alreadyLive && visible) || switching ||
+          disabled={!connected || selectedSet === null || (alreadyLive && visible) || taking ||
             pending("set.select") || pending("overlay.visibility")}
           onClick={() => {
             if (state.event !== null && selectedSet !== null) {
@@ -228,8 +226,8 @@ export function SceneRail({
         <button
           className="button button--small button--quiet"
           type="button"
-          title="Swap player sides on the live overlay and preview"
-          disabled={!connected || !hasLive || switching || pending("presentation.swap")}
+          title="Swap player sides on the overlay and in Preview"
+          disabled={!connected || !hasLive || taking || pending("presentation.swap")}
           onClick={() => send({ type: "presentation.swap" })}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-5-5M21 17H3l5 5" /></svg>
@@ -273,7 +271,7 @@ export function SceneRail({
           <section className="scene-settings__appearance" aria-label="Appearance settings">
             <div className="scene-settings__heading">
               <h3>Appearance</h3>
-              <span>Applies live</span>
+              <span>Changes go on air immediately</span>
             </div>
             <fieldset className="overlay-picker">
               <legend>Design</legend>

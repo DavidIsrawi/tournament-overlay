@@ -53,9 +53,9 @@ describe("persisted broadcast visibility and metadata", () => {
     const { service, store } = create();
     await service.dispatch({ type: "overlay.visibility", visible: false });
     expect(store.state?.presentation.overlayVisible).toBe(false);
-    await expect(service.dispatch({ type: "overlay.visibility", visible: true })).rejects.toThrow("Take a valid set");
+    await expect(service.dispatch({ type: "overlay.visibility", visible: true })).rejects.toThrow("Go live with a set");
     await load(service);
-    await expect(service.dispatch({ type: "overlay.visibility", visible: true })).rejects.toThrow("Take a valid set");
+    await expect(service.dispatch({ type: "overlay.visibility", visible: true })).rejects.toThrow("Go live with a set");
     expect(service.getState().operator.presentation.overlayVisible).toBe(false);
     await take(service);
     expect(service.getState().operator.presentation.overlayVisible).toBe(true);
@@ -108,7 +108,7 @@ describe("persisted broadcast visibility and metadata", () => {
     const loadSet = vi.fn(provider.loadSet.bind(provider)).mockRejectedValueOnce(new Error("Offline"));
     const restored = create({ ...provider, loadSet }, store).service;
     await expect(restored.initialize()).rejects.toThrow("Offline");
-    await expect(restored.dispatch({ type: "overlay.visibility", visible: true })).rejects.toThrow("Take a valid set");
+    await expect(restored.dispatch({ type: "overlay.visibility", visible: true })).rejects.toThrow("Go live with a set");
     await vi.advanceTimersByTimeAsync(2_000);
     expect(restored.getState()).toMatchObject({
       overlay: { setId: "group-1-b" },
@@ -224,7 +224,7 @@ describe("atomic previous-live restoration", () => {
     await load(service);
     await take(service);
     const before = air(service.getState());
-    await expect(service.dispatch({ type: "live.restore" })).rejects.toThrow("no previous live set");
+    await expect(service.dispatch({ type: "live.restore" })).rejects.toThrow("no previous on-air set");
     expect(air(service.getState())).toEqual(before);
   });
 

@@ -68,7 +68,7 @@ export function AboutUpdates({ updates, onClose }: {
         </button>
       </div>
       <dl className="about-panel__facts">
-        <div><dt>Installed application</dt><dd>{info === null ? "Reading local version..." : `v${info.version}`}</dd></div>
+        <div><dt>Installed application</dt><dd>{info === null ? "Reading local version…" : `v${info.version}`}</dd></div>
         <div><dt>Dashboard</dt><dd>v{APP_VERSION}</dd></div>
         {platform !== null && <div><dt>Package platform</dt><dd>{platform}</dd></div>}
       </dl>
@@ -76,7 +76,9 @@ export function AboutUpdates({ updates, onClose }: {
       {enabled !== null && (
         <label className="about-panel__automatic">
           <input
+            className="switch"
             type="checkbox"
+            role="switch"
             checked={enabled}
             disabled={pending !== null}
             onChange={(event) => void saveEnabled(event.currentTarget.checked)}
@@ -89,11 +91,11 @@ export function AboutUpdates({ updates, onClose }: {
       <div className="about-panel__actions">
         <button
           type="button"
-          className="button button--primary"
+          className="button"
           disabled={pending !== null || info === null}
           onClick={() => void check()}
         >
-          {pending === "startup" ? "Loading update status..." : pending === "check" ? "Checking GitHub..." : "Check for updates"}
+          {pending === "startup" ? "Loading update status…" : pending === "check" ? "Checking GitHub…" : "Check for updates"}
         </button>
         <a href={RELEASES_URL} target="_blank" rel="noreferrer">All releases</a>
       </div>

@@ -559,7 +559,7 @@ export class StartGgProvider implements TournamentDataProvider {
         if (!parsedPage.success) {
           throw new ProviderError(
             "invalid_response",
-            "StartGG returned phase groups in an unexpected shape.",
+            "StartGG returned pools in an unexpected shape.",
             { cause: parsedPage.error },
           );
         }
@@ -569,7 +569,7 @@ export class StartGgProvider implements TournamentDataProvider {
         ) {
           throw new ProviderError(
             "invalid_response",
-            `StartGG could not load the remaining groups for phase "${phase.id}".`,
+            `StartGG could not load the remaining pools for phase "${phase.id}".`,
           );
         }
 
@@ -673,14 +673,14 @@ export class StartGgProvider implements TournamentDataProvider {
       if (!parsed.success) {
         throw new ProviderError(
           "invalid_response",
-          "StartGG returned phase group sets in an unexpected shape.",
+          "StartGG returned pool sets in an unexpected shape.",
           { cause: parsed.error },
         );
       }
       if (parsed.data.phaseGroup === null) {
         throw new ProviderError(
           "phase_group_not_found",
-          `StartGG could not find phase group "${phaseGroupId}".`,
+          `StartGG could not find pool "${phaseGroupId}".`,
         );
       }
 

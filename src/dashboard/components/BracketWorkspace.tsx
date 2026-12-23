@@ -3,7 +3,7 @@ import type {
   NormalizedSet,
   ServerState,
 } from "../../shared/contracts.ts";
-import { buildVisibleRounds } from "../helpers.ts";
+import { bracketCountLabel, buildVisibleRounds } from "../helpers.ts";
 import {
   useMemo,
   useState,
@@ -103,15 +103,15 @@ export function BracketWorkspace({
           <h1>{heading}</h1>
           <p>
             {state.operator.autoTakeEnabled
-              ? "Select the next set before the live set ends. Auto-live takes it on air after a 10-second countdown."
+              ? "Select the next set before the on-air set ends. Auto-live puts it on air after a 10-second countdown."
               : "Select a set to preview, then choose Go live to put it on air."}
           </p>
           <p>
             {group === undefined
-              ? "Load an event to browse its phase groups."
+              ? "Load an event to browse its phases and pools."
               : !group.setsLoaded && state.connection.message !== null
                 ? state.connection.message
-              : `${visibleSetCount.toString()} visible sets · ${rounds.length.toString()} rounds`}
+              : bracketCountLabel(visibleSetCount, group.sets.length, rounds.length)}
           </p>
         </div>
         <label className="search-field">

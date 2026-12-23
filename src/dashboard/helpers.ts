@@ -68,6 +68,16 @@ export function poolToOpen(phase: BracketPhase, lastPoolId: string | undefined):
   return phase.groups.find((group) => group.id === lastPoolId) ?? phase.groups[0];
 }
 
+export function countLabel(count: number, noun: string): string {
+  return `${String(count)} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+// The phase tab counts every set, so say how many of those are showing.
+export function bracketCountLabel(visibleSets: number, totalSets: number, rounds: number): string {
+  const sets = countLabel(totalSets, "set");
+  return `${visibleSets === totalSets ? sets : `${String(visibleSets)} of ${sets}`} · ${countLabel(rounds, "round")}`;
+}
+
 export function formatTime(value: string | null): string {
   if (value === null) {
     return "Never";

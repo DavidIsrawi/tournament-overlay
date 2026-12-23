@@ -8,6 +8,7 @@ import { useUpdates } from "./useUpdates.ts";
 import {
   buildBracketPhases,
   connectionNotice,
+  countLabel,
   formatTime,
   poolToOpen,
   readDismissedUpdate,
@@ -49,10 +50,6 @@ function Notice({
       {children}
     </div>
   );
-}
-
-function setCountLabel(count: number): string {
-  return `${String(count)} ${count === 1 ? "set" : "sets"}`;
 }
 
 export function App(): ReactNode {
@@ -221,7 +218,7 @@ export function App(): ReactNode {
             <StatusDot tone={socketStatus === "connected" ? "good" : "warn"} />
             <span>
               <strong>
-                {socketStatus === "connected" ? "Server live" : socketStatus}
+                {connected ? "Server connected" : "Server reconnecting…"}
               </strong>
               <small>
                 {state.connection.status === "fresh"
@@ -292,7 +289,7 @@ export function App(): ReactNode {
                 {phase.groups.length > 1 ? (
                   <small>{phase.groups.length} pools</small>
                 ) : first.setsLoaded && (
-                  <small>{setCountLabel(first.sets.length)}</small>
+                  <small>{countLabel(first.sets.length, "set")}</small>
                 )}
               </button>
             );

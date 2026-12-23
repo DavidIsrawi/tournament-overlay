@@ -10,7 +10,7 @@ export const IDLE_CONNECTION: ConnectionState = {
 };
 
 export function requestMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "The provider request failed.";
+  return error instanceof Error ? error.message : "Unknown error.";
 }
 
 export function retryDelay(interval: number, failures: number): number {
