@@ -1,6 +1,5 @@
 import type { ReactNode, Ref } from "react";
 import type { OverlaySide, ScoreAnimationEvent } from "../../shared/overlay-events.ts";
-import { overlayFreshnessLabel } from "../helpers.ts";
 import type { OverlayTemplateProps } from "../types.ts";
 import { PlayerMetadata, PlayerName } from "./octagon/PlayerDetails.tsx";
 import { abbreviateRoundName } from "./octagon/readability.ts";
@@ -28,8 +27,6 @@ export function SeriesScoreboard({
   crest,
   renderScore,
 }: SeriesScoreboardProps): ReactNode {
-  const freshness = overlayFreshnessLabel(connected, view.status);
-
   return (
     <div className={`series-scoreboard ${className}`} ref={ref}>
       <div className="series-match">
@@ -64,10 +61,10 @@ export function SeriesScoreboard({
           {view.eventName || "No event loaded"}
         </strong>
       </div>
-      {freshness !== null && (
+      {!connected && (
         <div className="series-freshness">
           <span aria-hidden="true" />
-          {freshness}
+          Server reconnecting
         </div>
       )}
     </div>
