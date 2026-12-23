@@ -198,13 +198,21 @@ export function connectionNotice(connection: BracketConnectionState): Connection
   };
 }
 
-// Retries the event in the field, which may have changed since it failed.
-// An unchanged event only needs a refresh, which also keeps the selected set.
-export function retryCommand(state: ServerState, providerId: string, eventInput: string): ClientCommand {
-  const input = eventInput.trim();
-  return state.connection.failure?.action === "load_event" &&
-    (providerId !== state.operator.providerId || input !== state.operator.eventInput)
-    ? { type: "event.load", providerId, input }
+export interface EventInput {
+  readonly providerId: string;
+  readonly input: string;
+}
+
+// After a failed event load, retries the event in the field if it was edited.
+// Otherwise a refresh retries the same event and keeps the pool and preview set.
+// A submitted URL counts as unedited, since the server stores it as a slug.
+export function retryCommand(state: ServerState, field: EventInput, submitted: EventInput | null): ClientCommand {
+  const input = field.input.trim();
+  const { providerId, eventInput } = state.operator;
+  const edited = [{ providerId, input: eventInput }, submitted].every((known) =>
+    known?.providerId !== field.providerId || known.input.trim() !== input);
+  return state.connection.failure?.action === "load_event" && edited
+    ? { type: "event.load", providerId: field.providerId, input }
     : { type: "refresh" };
 }
 

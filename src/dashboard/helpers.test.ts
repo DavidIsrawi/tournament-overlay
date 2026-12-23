@@ -179,14 +179,18 @@ describe("retryCommand", () => {
     connection: { ...connection("stale", "Offline"), failure: { action, retryable: true, failedAt: "2026-12-22T12:00:00.000Z" } },
   });
 
-  it("loads the event now in the field instead of the one that failed", () => {
-    expect(retryCommand(failed("load_event"), "startgg", " new-event "))
+  const field = (input: string) => ({ providerId: "startgg", input });
+
+  it("loads an edited event instead of the one that failed", () => {
+    expect(retryCommand(failed("load_event"), field(" new-event "), field("https://start.gg/old-event")))
       .toEqual({ type: "event.load", providerId: "startgg", input: "new-event" });
   });
 
-  it("refreshes when the event is unchanged or already loaded", () => {
-    expect(retryCommand(failed("load_event"), "startgg", "old-event")).toEqual({ type: "refresh" });
-    expect(retryCommand(failed("refresh_bracket"), "startgg", "new-event")).toEqual({ type: "refresh" });
+  it("refreshes an unedited event, even if it was submitted as a URL, or one that is already loaded", () => {
+    const url = field("https://start.gg/old-event");
+    expect(retryCommand(failed("load_event"), field("old-event"), null)).toEqual({ type: "refresh" });
+    expect(retryCommand(failed("load_event"), url, url)).toEqual({ type: "refresh" });
+    expect(retryCommand(failed("refresh_bracket"), field("new-event"), null)).toEqual({ type: "refresh" });
   });
 });
 

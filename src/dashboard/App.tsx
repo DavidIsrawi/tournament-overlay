@@ -1,4 +1,5 @@
 import { useTournamentSocket } from "../shared/browser-client.ts";
+import type { ClientCommand } from "../shared/contracts.ts";
 import { BracketWorkspace } from "./components/BracketWorkspace.tsx";
 import { PoolPicker } from "./components/PoolPicker.tsx";
 import { SceneRail } from "./components/SceneRail.tsx";
@@ -15,6 +16,7 @@ import {
   readDismissedUpdate,
   retryCommand,
   saveDismissedUpdate,
+  type EventInput,
   type StatusTone,
 } from "./helpers.ts";
 import {
@@ -104,9 +106,16 @@ export function App(): ReactNode {
   const connected = socketStatus === "connected";
   const pending = (type: string): boolean => pendingCommands.some((command) => command.type === type);
 
+  const submittedEvent = useRef<EventInput | null>(null);
+  const sendEventCommand = (command: ClientCommand): void => {
+    if (sendCommand(command) && command.type === "event.load") {
+      submittedEvent.current = command;
+    }
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    sendCommand({ type: "event.load", providerId, input: eventInput });
+    sendEventCommand({ type: "event.load", providerId, input: eventInput });
   };
 
   if (state === null || upgradeRequired) {
@@ -342,7 +351,9 @@ export function App(): ReactNode {
                 type="button"
                 disabled={!connected || pending("refresh") || pending("event.load") ||
                   (state.connection.failure?.action === "load_event" && eventInput.trim() === "")}
-                onClick={() => sendCommand(retryCommand(state, providerId, eventInput))}
+                onClick={() => sendEventCommand(
+                  retryCommand(state, { providerId, input: eventInput }, submittedEvent.current),
+                )}
               >
                 Try again
               </button>

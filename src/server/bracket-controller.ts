@@ -19,7 +19,7 @@ import {
   resolvePhaseGroupSelection,
   resolveSetSelection,
 } from "./bracket-data.ts";
-import { asProviderError, canRetry, IDLE_CONNECTION, requestMessage, retryDelay } from "./provider-recovery.ts";
+import { asProviderError, canRefresh, canRetry, IDLE_CONNECTION, requestMessage, retryDelay } from "./provider-recovery.ts";
 
 export const BRACKET_REFRESH_INTERVAL_MS = 15_000;
 
@@ -298,7 +298,7 @@ export class BracketController {
         failureCount,
         failure: {
           action: error.code === "persistence_failed" ? "save_settings" : action,
-          retryable,
+          retryable: canRefresh(error),
           failedAt: new Date().toISOString(),
         },
       },

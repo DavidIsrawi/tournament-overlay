@@ -266,18 +266,38 @@ describe("independent recovery and freshness", () => {
     expect(service.getState().connection.failure?.action).toBe("refresh_bracket");
   });
 
+  it("offers a refresh, without polling, to replace a pool that was deleted", async () => {
+    const provider = fixtureProvider();
+    const metadata = vi.fn(provider.loadEvent.bind(provider));
+    const groups = vi.fn(provider.loadPhaseGroupSets.bind(provider));
+    const service = create({ ...provider, loadEvent: metadata, loadPhaseGroupSets: groups });
+    await load(service);
+    groups.mockRejectedValueOnce(new ProviderError("phase_group_not_found", "Pool not found"));
+    await expect(service.dispatch({ type: "phase.select", phaseGroupId: "group-2" })).rejects.toThrow("Pool not found");
+    expect(service.getState().connection).toMatchObject({ nextPollAt: null, failure: { retryable: true } });
+    const event = fixtureEvent();
+    metadata.mockResolvedValueOnce({ ...event, phaseGroups: event.phaseGroups.slice(0, 1) });
+    await service.dispatch({ type: "refresh" });
+    expect(service.getState()).toMatchObject({
+      connection: { status: "fresh" }, operator: { selectedPhaseGroupId: "group-1" },
+    });
+  });
+
   it("reports persistence failures instead of acknowledging success or retrying the provider", async () => {
     const provider = fixtureProvider();
     const metadata = vi.fn(provider.loadEvent.bind(provider));
     const store = new MemoryOperatorStore();
-    vi.spyOn(store, "save").mockRejectedValue(new Error("Disk full"));
+    const save = vi.spyOn(store, "save").mockRejectedValue(new Error("Disk full"));
     const service = create({ ...provider, loadEvent: metadata }, store);
     await expect(load(service)).rejects.toMatchObject({ code: "persistence_failed" });
     await vi.advanceTimersByTimeAsync(60_000);
     expect(metadata).toHaveBeenCalledTimes(1);
     expect(service.getState().connection).toMatchObject({
-      nextPollAt: null, failure: { action: "save_settings", retryable: false },
+      nextPollAt: null, failure: { action: "save_settings", retryable: true },
     });
+    save.mockRestore();
+    await service.dispatch({ type: "refresh" });
+    expect(service.getState().connection).toMatchObject({ status: "fresh", failure: null });
   });
 
   it("refreshes all visible bracket sets on a separate cadence without advancing bracket freshness on live polls", async () => {

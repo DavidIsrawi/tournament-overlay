@@ -126,7 +126,8 @@ genesis-9/event/melee-singles
 
 An absent token, invalid input, provider error, or stale connection is reported explicitly in the dashboard.
 Each notice names what failed, such as **Couldn't refresh bracket**, and gives the reason.
-**Try again** appears only when retrying can work, and loads the event currently in the field.
+**Try again** appears only when it can work. It refreshes the bracket and keeps your place.
+After a failed event load, it loads the event in the field instead if you've edited it.
 
 ## Production
 
