@@ -102,21 +102,25 @@ export function App(): ReactNode {
   const connected = socketStatus === "connected";
   const pending = (type: string): boolean => pendingCommands.some((command) => command.type === type);
   const loadingEvent = pending("event.load");
-  const selectingPool = pending("phase.select");
-  const wasLoadingEvent = useRef(false);
+  const eventId = state?.event?.id;
+  const bracketFresh = state?.connection.status === "fresh";
+  // Editing the event or opening a pool clears this, which leaves setup open.
+  const reloadingEventId = useRef<string | undefined>(undefined);
   useEffect(() => {
-    // Loading the same event again doesn't change its ID, so close setup here too.
-    // Opening a pool cancels the load, which leaves setup open.
-    if (wasLoadingEvent.current && !loadingEvent && connected && !selectingPool &&
-        failedCommand?.type !== "event.load") {
+    if (loadingEvent) return;
+    // Loading the same event again doesn't change its ID, so close setup here instead.
+    if (reloadingEventId.current !== undefined && reloadingEventId.current === eventId &&
+        connected && bracketFresh && failedCommand?.type !== "event.load") {
       setShowEventSetup(false);
     }
-    wasLoadingEvent.current = loadingEvent;
-  }, [loadingEvent, connected, selectingPool, failedCommand]);
+    reloadingEventId.current = undefined;
+  }, [loadingEvent, eventId, connected, bracketFresh, failedCommand]);
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    sendCommand({ type: "event.load", providerId, input: eventInput });
+    if (sendCommand({ type: "event.load", providerId, input: eventInput })) {
+      reloadingEventId.current = eventId;
+    }
   };
 
   if (state === null || upgradeRequired) {
@@ -170,7 +174,11 @@ export function App(): ReactNode {
         <TokenSetup
           canCancel={startGgProvider?.configured === true}
           onCancel={() => setShowTokenSetup(false)}
-          onSaved={() => setShowTokenSetup(false)}
+          onSaved={() => {
+            setShowTokenSetup(false);
+            // The failure may have been the old token, and a refresh wouldn't clear it.
+            if (failedCommand?.type === "event.load") dismissError();
+          }}
           aboutLabel={aboutLabel}
           onAbout={() => setShowAbout(true)}
         />
@@ -182,6 +190,7 @@ export function App(): ReactNode {
   const notice = bracketShowsLoading(state) ? null : connectionNotice(state.connection, null);
   const pools = activePhase !== undefined && activePhase.groups.length > 1 ? activePhase.groups : [];
   const selectGroup = (phaseGroupId: string): void => {
+    reloadingEventId.current = undefined;
     sendCommand({ type: "phase.select", phaseGroupId });
   };
 
@@ -217,7 +226,10 @@ export function App(): ReactNode {
               required
               value={eventInput}
               placeholder="https://www.start.gg/tournament/…/event/…"
-              onChange={(event) => setEventInput(event.target.value)}
+              onChange={(event) => {
+                reloadingEventId.current = undefined;
+                setEventInput(event.target.value);
+              }}
             />
           </label>
           <button

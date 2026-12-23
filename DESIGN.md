@@ -255,8 +255,8 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 - **Notices:** Loading, stale-data, error, and update messages float in a stack
   at the bottom right, so they never move the broadcast desk or bracket. Errors
   use Danger, loading and available updates use Chart Sand, and everything else
-  uses Warning. The loading notice appears only while sets are on screen;
-  otherwise the bracket area says what's loading.
+  uses Warning. The loading notice appears only once the selected pool has fully
+  loaded; until then, the bracket area says what's loading.
 - **Broadcast desk:** Raised Navy with a restrained diagonal texture and brass
   bottom edge. A filled green dot and darker navy mark the on-air set. Preview
   uses an outlined dot and muted sand (`#d6c8b1`) and teal (`#aebfbe`) plates.

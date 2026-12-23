@@ -407,8 +407,9 @@ from a full snapshot.
   bracket freshness.
 - Transient bracket-load and live-set failures retry automatically; invalid
   input, missing credentials, and missing resources require operator action.
-  A failed **Change event** isn't retried automatically. The current bracket
-  resumes refreshing instead.
+  If **Change event** can't find the new event, it isn't retried automatically
+  and the current bracket resumes refreshing. Once the event is found, a failed
+  pool load retries as usual.
 - Provider failures use bounded exponential backoff, capped at 120 seconds.
 - Connection state distinguishes idle, loading, fresh, stale, and error, with the last successful update exposed to clients.
 - Event metadata paginates phase groups as well as sets. Multi-participant
