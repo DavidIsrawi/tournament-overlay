@@ -14,7 +14,9 @@ export interface CommandError {
 export class CommandTracker {
   readonly #pending = new Map<string, ClientCommand>();
   #error: CommandError | null = null;
-  #connectionMessage: string | null = null;
+  #connection: ServerState["connection"] | null = null;
+  #eventId: string | null = null;
+  #eventIdBeforeLoad: string | null = null;
 
   public get pending(): readonly PendingCommand[] {
     return [...this.#pending].map(([commandId, command]) => ({ commandId, type: command.type }));
@@ -30,6 +32,9 @@ export class CommandTracker {
       return false;
     }
     this.#pending.set(commandId, command);
+    if (command.type === "event.load") {
+      this.#eventIdBeforeLoad = this.#eventId;
+    }
     const failed = this.#error?.command?.type;
     // Choosing another set abandons the one that failed to go live.
     if (failed === command.type || (failed === "live.take" && selecting)) {
@@ -56,11 +61,17 @@ export class CommandTracker {
       return;
     }
     this.#pending.delete(commandId);
-    // The server publishes a failed bracket load as connection state first, and
-    // that notice follows the retries. A failed Go live is always its own problem.
-    if (command.type === "live.take" || message !== this.#connectionMessage) {
+    if (!this.#reportedByConnection(command, message)) {
       this.#error = { code, message, command };
     }
+  }
+
+  // The server publishes a failed bracket load as connection state first, and
+  // that notice follows the retries. Matching text can still be another problem:
+  // a failed Go live, or a new event failing while the current one is stale.
+  #reportedByConnection(command: ClientCommand, message: string): boolean {
+    return message === this.#connection?.message && command.type !== "live.take" &&
+      !(command.type === "event.load" && this.#connection.failure?.action === "refresh_bracket");
   }
 
   public disconnect(): void {
@@ -75,9 +86,11 @@ export class CommandTracker {
   }
 
   public reconcile(
-    { connection, operator, overlay, autoTake }: Pick<ServerState, "connection" | "operator" | "overlay" | "autoTake">,
+    { connection, event, operator, overlay, autoTake }:
+      Pick<ServerState, "connection" | "event" | "operator" | "overlay" | "autoTake">,
   ): void {
-    this.#connectionMessage = connection.message;
+    this.#connection = connection;
+    this.#eventId = event?.id ?? null;
     const command = this.#error?.command;
     if (command?.type === "live.take") {
       const onAir = operator.presentation.overlayVisible && overlay.setId === command.setId;
@@ -88,7 +101,9 @@ export class CommandTracker {
         this.#error = null;
       }
     } else if (connection.status === "fresh" &&
-        (command?.type === "event.load" || command?.type === "phase.select" || command?.type === "refresh")) {
+        (command?.type === "phase.select" || command?.type === "refresh" ||
+          // The current event staying fresh doesn't mean the new one loaded.
+          (command?.type === "event.load" && this.#eventId !== this.#eventIdBeforeLoad))) {
       this.#error = null;
     }
   }

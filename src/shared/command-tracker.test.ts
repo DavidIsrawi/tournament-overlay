@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fixtureEvent } from "../server/fixtures.test-support.ts";
 import { IDLE_CONNECTION } from "../server/provider-recovery.ts";
 import { CommandTracker } from "./command-tracker.ts";
 import {
@@ -13,8 +14,9 @@ const operator = operatorStateSchema.parse({
 });
 const take = { type: "live.take", eventId: "event", setId: "set" } as const;
 
-function snapshot({ connection = {}, onAir = null, visible = true, autoTake = null }: {
+function snapshot({ connection = {}, eventId = null, onAir = null, visible = true, autoTake = null }: {
   readonly connection?: Partial<BracketConnectionState>;
+  readonly eventId?: string | null;
   readonly onAir?: string | null;
   readonly visible?: boolean;
   readonly autoTake?: AutoTakeState | null;
@@ -22,6 +24,7 @@ function snapshot({ connection = {}, onAir = null, visible = true, autoTake = nu
   const presentation = { ...operator.presentation, overlayVisible: visible };
   return {
     connection: { ...IDLE_CONNECTION, ...connection },
+    event: eventId === null ? null : fixtureEvent(eventId),
     operator: { ...operator, presentation },
     overlay: { ...deriveOverlayView(1, null, null, presentation, "fresh"), setId: onAir },
     autoTake,
@@ -136,6 +139,30 @@ describe("CommandTracker", () => {
     expect(tracker.pending).toEqual([]);
     tracker.reconcile(snapshot({ connection: { status: "loading", message: "Loading…" } }));
     expect(tracker.error).toBeNull();
+  });
+
+  it("keeps a failed event change while the current event refreshes, until another event loads", () => {
+    const tracker = new CommandTracker();
+    tracker.reconcile(snapshot({ connection: { status: "fresh" }, eventId: "current" }));
+    tracker.begin("load", { type: "event.load", providerId: "startgg", input: "typo" });
+    tracker.fail("load", "Use a full event slug.");
+    tracker.reconcile(snapshot({ connection: { status: "fresh" }, eventId: "current" }));
+    expect(tracker.error?.message).toBe("Use a full event slug.");
+    tracker.reconcile(snapshot({ connection: { status: "fresh" }, eventId: "next" }));
+    expect(tracker.error).toBeNull();
+  });
+
+  it.each([
+    ["the current event's failed refresh", "refresh_bracket", "Timed out"],
+    ["its own failed load", "load_event", undefined],
+  ] as const)("tells a failed event load from %s when the text matches", (_case, action, reported) => {
+    const tracker = new CommandTracker();
+    tracker.begin("load", { type: "event.load", providerId: "startgg", input: "next" });
+    tracker.reconcile(snapshot({
+      connection: { status: "stale", message: "Timed out", failure: { action, retryable: true } },
+    }));
+    tracker.fail("load", "Timed out");
+    expect(tracker.error?.message).toBe(reported);
   });
 
   it("reports a failed Go live even when the bracket failed for the same reason", () => {
