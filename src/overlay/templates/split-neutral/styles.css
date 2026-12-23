@@ -89,13 +89,13 @@
   clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
 }
 
-.split-neutral-template .series-freshness {
+.split-neutral-template .series-reconnecting {
   color: var(--sn-ink);
   background: #f4bd5f;
   border: 3px solid var(--sn-ink);
 }
 
-.split-neutral-template .series-freshness span {
+.split-neutral-template .series-reconnecting span {
   background: #a23b42;
 }
 

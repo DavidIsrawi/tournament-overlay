@@ -269,7 +269,7 @@
   fill: var(--sand);
 }
 
-.octagon-template .series-freshness {
+.octagon-template .series-reconnecting {
   color: var(--deep);
   background: #f4bd5f;
   border: 3px solid var(--deep);
@@ -277,7 +277,7 @@
   box-shadow: 0 4px 0 rgba(32, 41, 66, 0.32);
 }
 
-.octagon-template .series-freshness span {
+.octagon-template .series-reconnecting span {
   background: #a23b42;
 }
 

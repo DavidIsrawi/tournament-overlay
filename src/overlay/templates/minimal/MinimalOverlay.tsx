@@ -45,7 +45,7 @@ export default function MinimalOverlay({
       </div>
 
       {!connected && (
-        <div className="minimal-freshness">
+        <div className="minimal-reconnecting">
           <span aria-hidden="true" />
           Server reconnecting
         </div>
