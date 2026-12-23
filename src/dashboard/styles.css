@@ -270,14 +270,6 @@ summary:focus-visible {
   cursor: pointer;
 }
 
-.about-panel__automatic input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--purple);
-}
-
 .about-panel {
   width: min(900px, calc(100% - 48px));
   margin: 24px auto;
@@ -615,13 +607,15 @@ summary:focus-visible {
   cursor: pointer;
 }
 
-.completed-toggle .switch {
+.completed-toggle .switch,
+.about-panel__automatic .switch {
   color: var(--ink-muted);
   background: #fffdf7;
   border-color: #747b90;
 }
 
-.completed-toggle .switch:checked {
+.completed-toggle .switch:checked,
+.about-panel__automatic .switch:checked {
   color: #fff;
   background: var(--purple);
   border-color: var(--purple);
@@ -1061,7 +1055,8 @@ summary:focus-visible {
   color: var(--sand);
 }
 
-.auto-take-setting:has(:disabled) {
+.auto-take-setting:has(:disabled),
+.about-panel__automatic:has(:disabled) {
   cursor: not-allowed;
   opacity: 0.65;
 }
@@ -1266,28 +1261,6 @@ summary:focus-visible {
   margin-top: 8px;
   color: #ffd486;
   font-size: 12px;
-}
-
-.scene__facts {
-  display: grid;
-  gap: 8px;
-  margin: 20px 0 0;
-  font-size: 13px;
-}
-
-.scene__facts div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.scene__facts dt {
-  color: var(--sand);
-}
-
-.scene__facts dd {
-  margin: 0;
-  text-align: right;
 }
 
 .empty-state {

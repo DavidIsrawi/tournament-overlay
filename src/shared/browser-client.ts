@@ -162,7 +162,7 @@ export function useTournamentSocket(
 
       socket.addEventListener("error", () => {
         if (active && !reloadRequired && socketRef.current === socket) {
-          setError("The live connection encountered an error.");
+          setError("The server connection encountered an error.");
         }
       });
 

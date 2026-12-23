@@ -47,7 +47,7 @@ npm run dev
 Open:
 
 - Dashboard: <http://127.0.0.1:5173>
-- Live overlay: <http://127.0.0.1:5174/overlay/>
+- Overlay: <http://127.0.0.1:5174/overlay/>
 - Local server: <http://127.0.0.1:3100>
 
 ## StartGG setup
@@ -66,20 +66,20 @@ Open:
    without an identifier appear as **Unnamed 1**, **Unnamed 2**, and so on.
 6. Select a set to preview, then press **Go live** to put it on air.
 
-Browsing sets, phases, or another event never replaces the live scoreboard.
+Browsing sets, phases, or another event never replaces the set on air.
 **Go live** fetches the latest scores before switching. If the fetch fails,
-the previous scene stays on air and Preview says why. Choose **Retry going live**
+the previous set stays on air and Preview says why. Choose **Retry going live**
 to try again, or **Dismiss** the message. It also clears once that set goes on air,
 an Auto-live countdown starts for it, or you select another set.
-Side swaps and overlay-design changes apply to the live output immediately.
+Side swaps and overlay-design changes go on air immediately.
 
-Loaded players without a reported score display `0` in the bracket, preview,
-and live overlay. Unresolved players keep a placeholder until they are known.
+Loaded players without a reported score display `0` in the bracket, Preview,
+and the overlay. Unresolved players keep a placeholder until they are known.
 
 The **On air / Preview** desk stays above the bracket while you scroll,
 including on narrow screens. Event loading collapses after setup; open
-**Change event** to browse another event without replacing the live set.
-The current bracket and preview stay in place until the new event is found, so
+**Change event** to browse another event without replacing the set on air.
+The current bracket and Preview stay in place until the new event is found, so
 a mistyped URL doesn't clear them.
 The toolbar keeps **Swap sides**, **Refresh data**, and **Auto-live** in reach as you scroll through sets. Open **Settings**
 to change the overlay design or player details, or to copy the OBS URL.
@@ -87,28 +87,29 @@ On short windows, the broadcast desk scrolls as one viewport-bounded area so
 every setup control remains reachable. On taller windows, primary controls
 remain visible above the separately scrolling settings.
 
-- If the live scoreboard is hidden, **Show overlay** puts it back on air.
-  Scores continue to update while it's hidden.
-- **Go live** reveals the scoreboard. If output is
-  already hidden, **Cancel transition** stops the switch and keeps it hidden.
+- The dashboard has no control for hiding the overlay. If an older version or a
+  protocol command hid it, **Show overlay** puts it back on air. Scores continue
+  to update while it's hidden.
+- **Go live** also shows a hidden overlay. While that switch is in progress,
+  **Cancel transition** stops it and keeps the overlay hidden.
 - Octagon, Split Neutral and SmashBowl display up to two player details: seed, pronouns, country,
   or social handle. The default is seed and pronouns. Missing details and details
   that cannot fit are omitted as a whole, never shown as clipped fragments.
 - **Auto-live** is off by default. Enable it and select an unfinished next set
-  before the live set ends. When StartGG reports the live set complete, the
+  before the on-air set ends. When StartGG reports that set complete, the
   dashboard starts a cancellable 10-second countdown. If a player is still
   unknown, the server checks the selection again after the bracket refresh
   and starts the countdown only if both players are known. The server
-  then fetches fresh next-set data before switching and saves the live scene.
+  then fetches fresh next-set data before switching and saves the set now on air.
   Scores alone do not trigger this action.
-- **Cancel auto-live**, **Go live**, hiding output, changing the
-  event/phase/selected set, disabling the setting, and stale live data cancel the
-  automatic transition. Completed or unresolved next sets are never taken
+- **Cancel auto-live**, **Go live**, **Refresh data**, changing the event, phase,
+  pool, or selected set, turning the setting off, and stale on-air scores cancel
+  the automatic transition. Completed or unresolved next sets never go live
   automatically. Preview reports failures the same way as for **Go live**.
   Auto-live never interrupts a manual switch. A failed
-  scene save remains visible even if auto-live was cancelled after the switch.
+  save remains visible even if auto-live was cancelled after the switch.
   The setting is saved, but countdowns are not resumed after restart or started
-  for a live set that was already completed when restored.
+  for an on-air set that was already completed when restored.
 
 The setup screen stores the token in the current user's local configuration
 directory with owner-only file permissions. It is read only by the server and
@@ -142,12 +143,12 @@ npm start
 The production server serves:
 
 - Dashboard: <http://127.0.0.1:3100/>
-- Live overlay: <http://127.0.0.1:3100/overlay/>
+- Overlay: <http://127.0.0.1:3100/overlay/>
 - Health JSON: <http://127.0.0.1:3100/api/health>
 - Installed version and platform: <http://127.0.0.1:3100/api/app>
 - WebSocket: `ws://127.0.0.1:3100/ws`
 
-Use the dashboard's **Copy OBS URL** or **Open overlay** action instead of constructing the URL manually.
+Use **Copy URL** or **Open overlay** under the dashboard's **Settings → OBS source** instead of constructing the URL manually.
 
 ## Local executable
 
@@ -195,7 +196,7 @@ released. The **Update available** badge stays in the dashboard header and on th
 first-run screen. Update notices never appear in OBS.
 
 To opt out, open **About & updates** (or the **Update available** badge) and
-uncheck **Check GitHub for updates on startup**. You can still use **Check for
+turn off **Check GitHub for updates on startup**. You can still use **Check for
 updates** at any time. Manual checks reuse successful results for five minutes.
 No GitHub account or token is needed. Instances using the same settings file
 share the opt-out and the 24-hour limit. You can change the preference or check
@@ -230,7 +231,7 @@ By default, credentials and operator settings are outside the installation:
 | Linux | `$XDG_CONFIG_HOME/tournament-overlay/`, or `~/.config/tournament-overlay/` |
 
 `config.json` contains the StartGG token; `operator-state.json` contains the
-preview/live selections and presentation settings. `updates.json` stores the
+Preview and on-air selections and presentation settings. `updates.json` stores the
 startup check preference, last attempt time, and cached release information.
 With a custom `CONFIG_FILE`, the update file is `<CONFIG_FILE>.updates.json`.
 Replacing the application does not replace these files. The Windows uninstaller
@@ -243,14 +244,14 @@ file before rewriting it, and unknown newer formats are rejected rather than
 overwritten. The current envelope is
 `{ "schemaVersion": 2, "appVersion": "...", "operator": { ... } }`.
 Unversioned files (schema 0) and schema-1 files migrate with their existing
-selections preserved. New fields default to visible output, seed/pronoun details,
-and no previous-live history. Their exact original bytes are backed up beside
+selections preserved. New fields default to a visible overlay, seed/pronoun details,
+and no previous on-air set. Their exact original bytes are backed up beside
 the state file as `operator-state.json.schema-0.<timestamp-ms>.<uuid>.bak` or
 `operator-state.json.schema-1.<timestamp-ms>.<uuid>.bak`, with owner-only
 permissions. Backups are not automatically deleted; loading an already-current
 format does not create another backup just because the app version changed.
 If settings cannot be loaded, the dashboard reports the failure
-and scene commands are blocked. Downgrades are not automatically safe: stop the
+and blocks further changes. Downgrades are not automatically safe: stop the
 application and preserve the current state before restoring a backup compatible
 with the older release. Restoring a backup loses changes made since that backup.
 Never restore an old application over newer state
@@ -260,8 +261,9 @@ The server also checks version/protocol manifests in both browser bundles.
 Missing or mismatched bundles require reinstalling the complete release (or
 `npm run build` in a source checkout). Browser entry pages are not cached across
 upgrades. Upgrade and OBS refresh instructions appear only in the operator
-dashboard, never on the broadcast overlay. An incompatible overlay retains its
-last scoreboard, or stays transparent if it has not received a scene.
+dashboard, never on the broadcast overlay. An incompatible overlay keeps
+showing the last state it received, including the placeholder if nothing was on
+air. If it never received any state, it stays transparent.
 Neither client automatically reloads during a broadcast.
 
 ## Creating a release
@@ -294,8 +296,8 @@ The page background is transparent. The overlay reconnects automatically and rec
 Choose **Octagon**, **Minimal**, **Split Neutral**, or **SmashBowl** under
 **Settings → Appearance** to switch the existing OBS source immediately. To pin a
 source to one design, append `?template=octagon`, `?template=minimal`,
-`?template=split-neutral`, or `?template=smashbowl` to its URL. Hide/show applies
-to all designs, including pinned sources.
+`?template=split-neutral`, or `?template=smashbowl` to its URL. A hidden
+overlay stays hidden in every design, including pinned sources.
 
 Octagon, Split Neutral and SmashBowl keep player scores and round context at the
 top, with the tournament/event bar in the bottom-left corner. Tournament and bracket titles
@@ -332,10 +334,10 @@ the same `StateHub`.
 
 Operator choices are persisted atomically to `operator-state.json` in the
 current user's configuration directory, or the path specified by `STATE_FILE`.
-The file contains separate preview and live provider/event/phase/set selections,
-the previous live selection, and presentation choices (including visibility and
-metadata fields); it never contains credentials. Preview and live selections
-restore independently after restart, and hidden output stays hidden.
+The file contains separate Preview and on-air provider/event/pool/set selections,
+the previous on-air selection, and presentation choices (including visibility and
+metadata fields); it never contains credentials. Preview and on-air selections
+restore independently after restart, and a hidden overlay stays hidden.
 
 Operator and credential stores share private atomic-write helpers: exclusively
 created temporary files, owner-only permissions, a file sync before replacement,
@@ -360,7 +362,7 @@ The server answers with the complete current state:
 
 The hello must match both the installed application version and protocol version.
 A mismatch returns `command.error` with code `client_version_mismatch` and closes
-the socket with code `4006`, before accepting commands or sending scene state.
+the socket with code `4006`, before accepting commands or sending state.
 Snapshots include `appVersion` so clients can also detect an incompatible server.
 
 Dashboard commands are correlated:
@@ -379,46 +381,47 @@ The server broadcasts `state.snapshot` when state changes and responds with
 a failed or superseded provider load is not acknowledged as successful. Recent
 command IDs are deduplicated within a connection. The dashboard tracks pending
 commands and never automatically replays them after disconnect, since the
-operation may already have changed the live scene.
+operation may already have changed what is on air.
 
-`set.select` changes only the preview. To broadcast it, send
+`set.select` changes only Preview. To put the set on air, send
 `{"type":"live.take","eventId":"<current-event-id>","setId":"<preview-set-id>"}`.
-Use `{"type":"overlay.visibility","visible":false}` to hide output, or
-`{"type":"live.restore"}` to fetch and restore the previous live selection.
+Use `{"type":"overlay.visibility","visible":false}` to hide the overlay, or
+`{"type":"live.restore"}` to fetch and restore the previous on-air set.
 `{"type":"presentation.metadata","fields":["seed","pronouns"]}` selects up to
 two distinct player detail fields; the other choices are `country` and `social`.
 Minimal does not display player details.
 The state carries separate `connection` (bracket) and `liveConnection`
-(broadcast set) freshness. After a failure, `connection.failure` names the action
+(on-air set) freshness. After a failure, `connection.failure` names the action
 that failed, when it failed, and whether retrying can work. All messages are validated against the shared Zod
 contracts. Reconnect uses bounded exponential delay and always resynchronizes
 from a full snapshot.
 
 ## Polling and rate limits
 
-- Event metadata loads first; sets are fetched lazily for the selected phase group.
-- Phase-group pages are requested sequentially through a shared one-request-per-second limiter.
-- Broadcast requests get the next available slot ahead of bracket and preview
-  requests. All requests share the same rate limit and honor `Retry-After`.
+- Event metadata loads first; sets are fetched lazily for the selected pool.
+- Pool pages are requested sequentially through a shared one-request-per-second limiter.
+- Requests for the on-air set and for the set going live get the next available
+  slot ahead of bracket and preview requests. All requests share the same rate
+  limit and honor `Retry-After`.
 - List queries fetch lightweight entrant data; full profiles load only for the selected set.
-- The server polls the live set every 5 seconds by default (`POLL_INTERVAL_MS`),
+- The server polls the on-air set every 5 seconds by default (`POLL_INTERVAL_MS`),
   independently of bracket navigation or failed refreshes.
 - A separate preview set refreshes every 10 seconds. During an Auto-live
   countdown, the final score check before going live replaces preview polling.
-- The visible phase group refreshes every 15 seconds and when the live set
+- The visible pool refreshes every 15 seconds and when the on-air set
   finishes in the same event. Background updates keep cached sets visible
   without a loading notice. Failures still appear on the dashboard.
-  Cached groups reload on return once their
+  Cached pools reload on return once their
   `setsFetchedAt` timestamp expires. Individual set polls do not advance
   bracket freshness.
-- Transient bracket-load and live-set failures retry automatically; invalid
+- Transient bracket-load and on-air set failures retry automatically; invalid
   input, missing credentials, and missing resources require operator action.
   If **Change event** can't find the new event, it isn't retried automatically
   and the current bracket resumes refreshing. Once the event is found, a failed
   pool load retries as usual.
 - Provider failures use bounded exponential backoff, capped at 120 seconds.
 - Connection state distinguishes idle, loading, fresh, stale, and error, with the last successful update exposed to clients.
-- Event metadata paginates phase groups as well as sets. Multi-participant
+- Event metadata paginates pools as well as sets. Multi-participant
   entrants retain their team name instead of taking the first player's identity.
 
 This keeps StartGG request volume independent of dashboard or overlay client count. Operators should still choose an interval appropriate for their event and StartGG allowance.
@@ -461,6 +464,6 @@ CI runs install, lint, typecheck, tests, and build on Node 24.
 
 - StartGG is read-only.
 - Public StartGG GraphQL does not expose live stage-strike, DSR task state, or the complete TournamentStreamHelper workflow; those features are intentionally outside this MVP.
-- Large phase groups can take time to load because StartGG pages are fetched conservatively to stay within provider limits.
+- Large pools can take time to load because StartGG pages are fetched conservatively to stay within provider limits.
 - Optional entrant metadata such as pronouns, social handle, and location is shown only when a provider supplies it.
 - The server is local and single-operator; it has no authentication or remote multi-user conflict model.

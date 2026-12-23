@@ -10,6 +10,7 @@ import type {
   NormalizedSetState,
 } from "../shared/contracts.ts";
 import {
+  bracketCountLabel,
   buildVisibleRounds,
   connectionNotice,
   readDismissedUpdate,
@@ -141,6 +142,20 @@ describe("buildVisibleRounds", () => {
 
     expect(buildVisibleRounds(mixed, " ADA ", false).map(({ order }) => order)).toEqual([2, -1, -2]);
     expect(buildVisibleRounds(mixed, " ADA ", true).map(({ order }) => order)).toEqual([2, -1, -2, -3]);
+  });
+});
+
+describe("bracketCountLabel", () => {
+  it("matches the phase tab when every set is visible", () => {
+    expect(bracketCountLabel(8, 8, 5)).toBe("8 sets · 5 rounds");
+  });
+
+  it("says how many of the sets are visible when some are hidden", () => {
+    expect(bracketCountLabel(1, 8, 1)).toBe("1 of 8 sets · 1 round");
+  });
+
+  it("uses the singular for one set and one round", () => {
+    expect(bracketCountLabel(1, 1, 1)).toBe("1 set · 1 round");
   });
 });
 

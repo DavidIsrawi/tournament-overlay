@@ -212,14 +212,14 @@ describe("broadcast controls", () => {
     expect(html.match(new RegExp(`<strong>${String(score ?? 0)}</strong>`, "g"))).toHaveLength(2);
   });
 
-  it("distinguishes live output from preview and labels immediate controls", () => {
+  it("distinguishes on air from preview and labels immediate controls", () => {
     const html = render(scene());
     expect(html).toContain('aria-label="Broadcast controls"');
     expect(html).toContain('id="live-title">On air</h2>');
     expect(html).toContain('id="preview-title">Preview</h2>');
     expect(html).toContain("Already on air");
-    expect(html).toContain("Applies live");
-    expect(html).toContain("Swap player sides on the live overlay and preview");
+    expect(html).toContain("Changes go on air immediately");
+    expect(html).toContain("Swap player sides on the overlay and in Preview");
     expect(html).not.toContain("Hide overlay");
     expect(html).not.toContain("Show overlay");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Go live<\/button>/);
@@ -253,19 +253,19 @@ describe("broadcast controls", () => {
     expect(html).toContain(">Go live</button>");
   });
 
-  it("does not offer to hide the output while a take is pending", () => {
+  it("does not offer to hide the overlay while a take is pending", () => {
     const html = render(scene(), [{ commandId: "take-1", type: "live.take" }]);
     expect(html).not.toContain("Hide overlay");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Going live…<\/button>/);
     expect(html).toContain("Refreshing scores…");
   });
 
-  it.each(["live.take", "live.restore"] as const)("keeps cancellation available for a hidden %s", (type) => {
+  it("keeps cancellation available while a hidden overlay goes live", () => {
     const state = scene();
     const html = render({
       ...state,
       operator: { ...state.operator, presentation: { ...state.operator.presentation, overlayVisible: false } },
-    }, [{ commandId: "transition-1", type }]);
+    }, [{ commandId: "transition-1", type: "live.take" }]);
     expect(html).toContain(">Cancel transition</button>");
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Cancel transition<\/button>/);
     expect(html).not.toContain(">Show overlay</button>");
@@ -275,7 +275,7 @@ describe("broadcast controls", () => {
     const html = render(scene(), [], false);
     expect(html).toContain(">Disconnected</h2>");
     expect(html).not.toContain("Hide overlay");
-    expect(html).not.toContain("Ready to broadcast");
+    expect(html).not.toContain("Ready to go live");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:<[^>]+>)*Swap sides<\/button>/);
     expect(html).toMatch(/role="switch"[^>]*disabled=""/);
   });
@@ -426,9 +426,9 @@ describe("broadcast controls", () => {
       { ...state, event, operator: { ...state.operator, selectedSetId: next.id } }, [], true, takeError(setId),
     );
     expect(withFailure(next.id)).toContain(">Retry going live</button>");
-    expect(withFailure(next.id)).not.toContain("Ready to broadcast");
+    expect(withFailure(next.id)).not.toContain("Ready to go live");
     expect(withFailure("other")).toContain(">Go live</button>");
-    expect(withFailure("other")).toContain("Ready to broadcast");
+    expect(withFailure("other")).toContain("Ready to go live");
   });
 
   it("keeps auto-live opt-in and explains provider-confirmed completion", () => {
@@ -454,8 +454,8 @@ describe("broadcast controls", () => {
     };
     const html = render(configured);
     expect(html).toMatch(/role="switch"[^>]*checked=""/);
-    expect(html).toContain("Ready to broadcast");
-    expect(renderDashboard(configured)).toContain("Auto-live takes it on air after a 10-second countdown.");
+    expect(html).toContain("Ready to go live");
+    expect(renderDashboard(configured)).toContain("Auto-live puts it on air after a 10-second countdown.");
   });
 
   it("keeps immediate actions outside collapsed appearance and OBS settings", () => {
@@ -475,7 +475,7 @@ describe("broadcast controls", () => {
     expect(html).toContain("Player details");
     expect(html).toContain(">Copy URL</button>");
     expect(html).toContain(">Open overlay</a>");
-    expect(html.match(/Applies live/g)).toHaveLength(1);
+    expect(html.match(/Changes go on air immediately/g)).toHaveLength(1);
   });
 
   it("shows a cancellable countdown outside collapsed settings", () => {

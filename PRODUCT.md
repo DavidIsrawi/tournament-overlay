@@ -12,28 +12,28 @@ Tournament stream operators running a local production scene. They need to find 
 
 ## Product Purpose
 
-Tournament Overlay is a focused, read-only tournament dashboard and OBS scoreboard platform. It centralizes upstream polling on a local server, keeps operator presentation choices separate from tournament data, and restores the current scene after restart.
+Tournament Overlay is a focused, read-only tournament dashboard and OBS overlay platform. It centralizes upstream polling on a local server, keeps operator presentation choices separate from tournament data, and restores the set on air after restart.
 
 ## Positioning
 
-One normalized scene powers the operator dashboard and the Octagon, Minimal, Split Neutral and SmashBowl overlays. Provider adapters keep the product independent of StartGG-specific response shapes.
+One normalized view powers the operator dashboard and the Octagon, Minimal, Split Neutral and SmashBowl overlays. Provider adapters keep the product independent of StartGG-specific response shapes.
 
 ## Operating Context
 
-The server, dashboard, and OBS browser source run on one operator machine. Operators browse phase groups and rounds, preview a set, explicitly take it live, monitor bracket and live-set freshness independently, adjust presentation side order, and leave the overlay URL open in OBS. Browsing never replaces the on-air set.
+The server, dashboard, and OBS browser source run on one operator machine. Operators browse pools and rounds, preview a set, explicitly go live with it, monitor bracket and on-air set freshness independently, adjust presentation side order, and leave the overlay URL open in OBS. Browsing never replaces the on-air set.
 
 The sticky broadcast desk keeps **On air** and **Preview** visible while the
 bracket scrolls. Operators can switch sets with **Go live**, show a hidden
-scoreboard, or swap sides from the desk.
+overlay, or swap sides from the desk.
 The series overlays prioritize complete names, scores, and
 round context over optional player details.
 
-Auto-live is off by default. When the provider reports the live set complete,
+Auto-live is off by default. When StartGG reports the on-air set complete,
 Auto-live starts a 10-second countdown for the selected next set. If a player
 is unknown, the server checks again when the bracket refresh finishes.
 The server owns the countdown, fetches fresh next-set data before switching,
 and exposes cancellation and failures in the broadcast desk. Manual overrides,
-hidden output, changed selections, and stale live data cancel the transition.
+a hidden overlay, changed selections, and stale on-air scores cancel the transition.
 Saved settings survive restart, but pending countdowns do not.
 
 ## Capabilities and Constraints
@@ -54,8 +54,8 @@ Saved settings survive restart, but pending countdowns do not.
   migrations preserve backups, and mismatched browser/server versions require an
   explicit dashboard reload or OBS source refresh.
 - Upgrade instructions belong in the operator dashboard, not the broadcast
-  overlay. An incompatible overlay retains its last scoreboard or stays
-  transparent until a compatible scene is available.
+  overlay. An incompatible overlay retains its last scores or stays
+  transparent until it receives a compatible update.
 
 ## Brand Commitments
 

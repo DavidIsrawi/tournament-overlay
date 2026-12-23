@@ -11,7 +11,7 @@ export const IDLE_CONNECTION: BracketConnectionState = {
 };
 
 export function requestMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "The provider request failed.";
+  return error instanceof Error ? error.message : "Unknown error.";
 }
 
 // Connection state and the failed command must share one message, or the
@@ -20,8 +20,8 @@ export function asProviderError(error: unknown): ProviderError {
   return error instanceof ProviderError ? error : new ProviderError(
     "provider_request_failed",
     error instanceof Error
-      ? `Provider request failed: ${error.message}`
-      : "Provider request failed with an unknown error.",
+      ? `Request failed: ${error.message}`
+      : "The request failed for an unknown reason.",
     { cause: error },
   );
 }

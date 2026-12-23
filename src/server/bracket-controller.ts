@@ -175,7 +175,7 @@ export class BracketController {
     const event = state.event;
     const group = event?.phaseGroups.find((candidate) => candidate.id === phaseGroupId);
     if (event === null || group === undefined) {
-      throw new ProviderError("phase_group_not_found", `Phase group "${phaseGroupId}" is not available.`);
+      throw new ProviderError("phase_group_not_found", `Pool "${phaseGroupId}" is not available.`);
     }
     const controller = this.#beginRequest();
     const generation = this.#generation;
@@ -342,7 +342,7 @@ export class BracketController {
     const run = (): void => {
       this.#pollTimer = null;
       const refresh = retry ?? (() => groupId === null
-        ? Promise.reject(new Error("No phase group is selected."))
+        ? Promise.reject(new Error("No pool is selected."))
         : this.selectPhaseGroup(groupId, true));
       void refresh().catch((error: unknown) => {
         if (!(error instanceof Error && error.name === "AbortError")) {

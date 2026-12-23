@@ -85,13 +85,13 @@ components:
 
 **Creative North Star: "The Tournament Chart Room"**
 
-Tournament Overlay combines a practical event operations desk with the tactile, slightly whimsical nautical identity of the Octagon broadcast package. The dashboard is paper-forward and dense enough to scan bracket flow quickly; its command bar and scene rail use deep navy to signal durable controls and current broadcast state. The overlay amplifies the same sand, brass, purple, teal, helm, and tentacle vocabulary into a clean transparent broadcast silhouette.
+Tournament Overlay combines a practical event operations desk with the tactile, slightly whimsical nautical identity of the Octagon broadcast package. The dashboard is paper-forward and dense enough to scan bracket flow quickly; its header and broadcast desk use navy to signal durable controls and what is on air. The overlay amplifies the same sand, brass, purple, teal, helm, and tentacle vocabulary into a clean transparent broadcast silhouette.
 
-Decoration must carry identity or structure. Fine paper flecks, diagonal rail texture, asymmetric corners, and dimensional control shadows are deliberate material cues, not generic background effects.
+Decoration must carry identity or structure. Fine paper flecks, diagonal desk texture, asymmetric corners, and dimensional control shadows are deliberate material cues, not generic background effects.
 
 **Key Characteristics:**
 
-- Warm paper and canvas work surfaces framed by deep navy command areas
+- Warm paper and canvas work surfaces framed by a deep navy header and raised navy desk
 - Purple and teal as stable port/starboard identities
 - Brass and sand for emphasis, loading, and tournament ornament
 - Asymmetric rounded corners that suggest fitted plates rather than generic cards
@@ -104,7 +104,7 @@ The palette feels like a night-blue chart case opened over warm event paperwork,
 
 ### Primary
 
-- **Deep Navy** (`#202942`): command bar, round headers, score outlines, and primary ink.
+- **Deep Navy** (`#202942`): application header, round headers, score outlines, and primary ink.
 - **Octagon Purple** (`#68458f`): primary buttons, port-side scores, selected states, and signature linework.
 
 ### Secondary
@@ -117,7 +117,7 @@ The palette feels like a night-blue chart case opened over warm event paperwork,
 
 - **Canvas** (`#e8e5dd`): dashboard page background.
 - **Paper** (`#f8f5ec`): bracket cards and light surfaces.
-- **Raised Navy** (`#2c3856`): scene rail and darker secondary surface.
+- **Raised Navy** (`#2c3856`): broadcast desk and raised secondary surfaces.
 - **Muted Ink** (`#5b6171`): secondary copy and labels.
 - **Rule** (`#c8c3b6`): dividers and quiet borders.
 
@@ -159,7 +159,7 @@ new state with reduced motion.
 ### Hierarchy
 
 - **Display** (900, fluid `25-42px`, `1`): player names, boot title, and major event headings.
-- **Title** (800, `23px`, `1.1`): scene and workspace headings.
+- **Title** (800, `23px`, `1.1`): panel and workspace headings.
 - **Body** (500, `15px`, `1.4`): controls, bracket detail, and explanatory copy.
 - **Label** (900, `10-11px`, `0.07-0.09em`, uppercase): phase, round, connection, and set status.
 
@@ -184,7 +184,7 @@ responsive grid so wheel, trackpad, keyboard, and touch follow the natural page
 axis. The toolbar beneath the player rows keeps **Swap sides**, **Refresh data**,
 **Auto-live**, and **Settings** visible as operators scroll through sets.
 
-At 720px and below, **Go live** spans both columns beneath the scoreboards.
+At 720px and below, **Go live** spans both columns beneath both sets.
 Player names wrap and scores stay aligned across both sets. The header wraps
 and each round's set grid becomes one column. Expanded
 setup controls scroll within a bounded area so primary controls remain available.
@@ -193,13 +193,13 @@ viewport-bounded scroll area instead. This keeps the last setup controls
 reachable without trapping them beneath an independently scrolling panel.
 
 The dashboard saves the toolbar's **Auto-live** setting, which defaults to off.
-An observed live-set completion starts a 10-second countdown for the selected
+Seeing the on-air set complete starts a 10-second countdown for the selected
 eligible next set. If the bracket refresh resolves a missing player, the
 countdown starts then. Its status and Cancel auto-live action remain visible
-in Preview. Manual overrides, hidden output,
-changed selections, and stale live data cancel it. Failed fetches keep the
-current scene on air. A failed settings save reports that the new scene was
-not saved. Manual and automatic failures look the same in Preview: the reason,
+in Preview. Manual overrides, a hidden overlay,
+changed selections, and stale on-air scores cancel it. Failed fetches keep the
+current set on air. A failed settings save reports that the change was not saved.
+Manual and automatic failures look the same in Preview: the reason,
 **Dismiss**, and **Retry going live** when the set isn't on air.
 
 The overlay owns a transparent 1920x1080 canvas. Player plates, round context,
@@ -215,11 +215,11 @@ stage proportionally to the browser source rather than reflowing individual plat
 
 ## Elevation & Depth
 
-The dashboard uses shallow structural shadows: the command bar floats over content, controls depress on activation, and the selected set receives a focused outline. Most grouping comes from tonal surfaces and borders. The overlay is intentionally more dimensional, using beveled borders, inset brass/sand rings, paper texture, and compact drop shadows so it remains legible over gameplay.
+The dashboard uses shallow structural shadows: the sticky broadcast desk floats over content, controls depress on activation, and the selected set receives a focused outline. Most grouping comes from tonal surfaces and borders. The overlay is intentionally more dimensional, using beveled borders, inset brass/sand rings, paper texture, and compact drop shadows so it remains legible over gameplay.
 
 ### Shadow Vocabulary
 
-- **Command lift** (`0 8px 20px rgba(32, 41, 66, 0.22)`): sticky command bar only.
+- **Desk lift** (`0 6px 14px rgba(32, 41, 66, 0.18)`): sticky broadcast desk only.
 - **Control press** (`0 3px 0 rgba(32, 41, 66, 0.35)`): actionable buttons at rest; removed on active press.
 - **Broadcast plate** (`0 4px 0 rgba(32, 41, 66, 0.45), 0 10px 10px rgba(0, 0, 0, 0.26)`): Octagon player and match plates.
 
@@ -238,6 +238,12 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 - **Load:** Chart Sand with Deep Navy text and Brass border.
 - **Hover / Focus:** brightness increase on hover; 3px warm-brass focus outline with 2px offset.
 - **Secondary:** transparent or white surface with a quiet gray rule.
+
+### Switches and checkboxes
+
+- **Switch:** turns a setting on or off, such as **Auto-live** or the startup
+  update check. Purple when on over light surfaces, Chart Sand when on over navy.
+- **Checkbox:** picks items from a list, such as the player details.
 
 ### Inputs
 
@@ -262,27 +268,44 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
   there is no such control, and it ends when the problem ends. Titles say what
   failed; the text says why.
 - **Broadcast desk:** Raised Navy with a restrained diagonal texture and brass
-  bottom edge. A filled green dot and darker navy mark the on-air set. Preview
+  bottom edge. A filled green dot and green label mark the on-air set. Preview
   uses an outlined dot and muted sand (`#d6c8b1`) and teal (`#aebfbe`) plates.
   Both sides use 17px names and 18px scores, with smaller sponsor prefixes.
   Round names (14px) take priority over event names and timestamps (12px).
-- **Preview and live scene:** Chart Sand **Go live** fetches current data before
-  replacing the output. Set-card selection only updates Preview; **On air**,
-  **Hidden**, and **Disconnected** labels make output state explicit. **Show overlay**
-  appears only for hidden output. **Settings** groups Appearance and OBS source.
+- **On air and Preview:** Chart Sand **Go live** fetches current data before
+  replacing the set on air. Set-card selection only updates Preview; **On air**,
+  **Hidden**, and **Disconnected** labels make the overlay's state explicit. **Show overlay**
+  appears only when the overlay is hidden. **Settings** groups Appearance and OBS source.
   Appearance combines design selection and player details with one
-  **Applies live** cue. Instructions stay short and controls remain reachable
+  **Changes go on air immediately** cue. Instructions stay short and controls remain reachable
   in the bounded settings scroller on narrow or short viewports.
-  Bracket and live-set freshness are shown separately on every screen size.
+  Bracket and on-air set freshness are shown separately on every screen size.
 - **Round headers:** Deep Navy bars with compact labels and Chart Sand counts.
-- **About and updates:** A secondary command-bar action expands an inline Paper
+- **About and updates:** A secondary header action expands an inline Paper
   section without hiding or interrupting the live controls. It shows installed
-  and dashboard versions, a startup check preference, a manual check, and
+  and dashboard versions, a startup check switch, a manual check, and
   platform-specific downloads and instructions. When a newer release is
   available, the same action shows a quiet sand badge with its version, and a
   notice offers **View** and **Dismiss**. Dismissing the notice or closing
   this section hides it for that version; the badge stays.
   Failures remain local to this section.
+
+## Wording
+
+Use one name for each thing in the dashboard, server messages, and docs. Code
+identifiers and protocol commands keep their existing names.
+
+| Meaning | Use | Avoid |
+| --- | --- | --- |
+| Visible to viewers | **On air** | Live, broadcasting |
+| Put a set on air | **Go live** | Take live, broadcast |
+| The graphic in OBS | **Overlay** | Output, scene, scoreboard |
+| The local app connection | **Server connected / reconnecting** | Server live, live connection |
+| A group within a phase | **Pool** | Phase group |
+| The data source | **StartGG** | Provider (except as the field label) |
+
+**Auto-live** is a feature name and stays. Use straight apostrophes and a single
+ellipsis character (`…`).
 
 ## Do's and Don'ts
 
@@ -292,7 +315,7 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 - **Do** keep connection and freshness state visible, textual, and timestamped.
 - **Do** omit oversized optional metadata before player names or scores collide.
 - **Do** honor `prefers-reduced-motion` for score, helm, and set transitions.
-- **Do** reserve the richer nautical material treatment for set cards, the scene rail, and the overlay.
+- **Do** reserve the richer nautical material treatment for set cards, the broadcast desk, and the overlay.
 
 ### Don't:
 

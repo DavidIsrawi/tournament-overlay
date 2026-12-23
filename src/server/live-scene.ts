@@ -8,6 +8,7 @@ import {
   type LiveSelection,
   type NormalizedEvent,
   type NormalizedSet,
+  type ProviderId,
 } from "../shared/contracts.ts";
 import { asProviderError, canRetry, IDLE_CONNECTION, requestMessage, retryDelay } from "./provider-recovery.ts";
 
@@ -44,7 +45,7 @@ export class LiveScene {
     return this.#takeScene(async (signal) => {
       const set = await this.providers.get(event.providerId).loadSet(setId, event, { signal, priority: "broadcast" });
       signal.throwIfAborted();
-      this.#validateSet(set, setId, findSet(event, setId)?.phaseGroupId);
+      this.#validateSet(event.providerId, set, setId, findSet(event, setId)?.phaseGroupId);
       if (options.unfinishedOnly &&
           (set.state === "completed" || set.entrants.some((slot) => slot === null))) {
         throw new ProviderError("set_not_ready", "The next set is completed or has unresolved players. Select another set.");
@@ -120,7 +121,7 @@ export class LiveScene {
     signal.throwIfAborted();
     const group = event.phaseGroups.find((candidate) => candidate.id === selection.phaseGroupId);
     if (group === undefined) {
-      throw new ProviderError("phase_group_not_found", "The saved live phase group is no longer available.");
+      throw new ProviderError("phase_group_not_found", "The pool for the saved on-air set is no longer available.");
     }
     const sets = await provider.loadPhaseGroupSets(group.id, group.phaseName, options);
     signal.throwIfAborted();
@@ -131,17 +132,17 @@ export class LiveScene {
         : candidate),
     };
     if (findSet(event, selection.setId) === null) {
-      throw new ProviderError("set_not_found", "The saved live set is no longer available.");
+      throw new ProviderError("set_not_found", "The saved on-air set is no longer available.");
     }
     const set = await provider.loadSet(selection.setId, event, options);
     signal.throwIfAborted();
-    this.#validateSet(set, selection.setId, selection.phaseGroupId);
+    this.#validateSet(selection.providerId, set, selection.setId, selection.phaseGroupId);
     return { event, set };
   }
 
-  #validateSet(set: NormalizedSet, setId: string, phaseGroupId?: string): void {
+  #validateSet(providerId: ProviderId, set: NormalizedSet, setId: string, phaseGroupId?: string): void {
     if (set.id !== setId || (phaseGroupId !== undefined && set.phaseGroupId !== phaseGroupId)) {
-      throw new ProviderError("invalid_response", "The provider returned a different set.");
+      throw new ProviderError("invalid_response", `${this.providers.get(providerId).descriptor.name} returned a different set.`);
     }
   }
 
@@ -260,7 +261,7 @@ export class LiveScene {
         await this.restore(selection);
       } catch (error) {
         // restore has published the failure and scheduled its next retry.
-        console.warn("Live scene restore failed:", requestMessage(error));
+        console.warn("On-air set restore failed:", requestMessage(error));
       }
       return;
     }
@@ -273,7 +274,7 @@ export class LiveScene {
         { signal: controller.signal, priority: "broadcast" },
       );
       controller.signal.throwIfAborted();
-      this.#validateSet(set, selection.setId, selection.phaseGroupId);
+      this.#validateSet(selection.providerId, set, selection.setId, selection.phaseGroupId);
       this.#set = set;
       this.#markFresh();
       this.#schedule(this.interval);

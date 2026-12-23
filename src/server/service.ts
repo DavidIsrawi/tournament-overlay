@@ -205,7 +205,7 @@ export class TournamentService {
         status: current.event === null ? "idle" : "stale",
         message: current.event === null
           ? null
-          : "Provider settings changed. Refresh to verify the current event.",
+          : `${provider.descriptor.name} settings changed. Refresh to verify the current event.`,
         lastUpdatedAt: current.connection.lastUpdatedAt,
         nextPollAt: null,
         failureCount: 0,
@@ -220,7 +220,7 @@ export class TournamentService {
       () => undefined,
       (error: unknown) => {
         this.#restoreError = new Error(
-          `Saved settings could not be restored. No scene changes will be accepted. ${requestMessage(error)}`,
+          `Saved settings could not be restored. No changes will be accepted. ${requestMessage(error)}`,
           { cause: error },
         );
         this.#commit({
@@ -313,7 +313,7 @@ export class TournamentService {
       case "live.restore": {
         const selection = this.getState().operator.previousLiveSelection;
         if (selection === null) {
-          throw new ProviderError("set_not_found", "There is no previous live set to restore.");
+          throw new ProviderError("set_not_found", "There is no previous on-air set to restore.");
         }
         await this.#takeManually(() => this.#live.takeSelection(selection));
         break;
@@ -329,7 +329,7 @@ export class TournamentService {
       case "overlay.visibility":
         if (command.visible) {
           if (this.#liveSet === null || this.getState().operator.liveSelection === null) {
-            throw new ProviderError("set_not_found", "Take a valid set live before showing the overlay.");
+            throw new ProviderError("set_not_found", "Go live with a set before showing the overlay.");
           }
         } else {
           this.#live.cancelTake();
@@ -419,7 +419,7 @@ export class TournamentService {
       });
       if (controller.signal.aborted) return;
       if (set.id !== preview.id || set.phaseGroupId !== preview.phaseGroupId) {
-        throw new ProviderError("invalid_response", "The provider returned a different set.");
+        throw new ProviderError("invalid_response", `${this.providers.get(event.providerId).descriptor.name} returned a different set.`);
       }
       const current = this.getState().event;
       // A bracket refresh may have replaced this set while the request was pending.
@@ -539,7 +539,7 @@ export class TournamentService {
           error instanceof Error && error.name === "AbortError") {
         return;
       }
-      console.warn("Automatic Take live failed:", requestMessage(error));
+      console.warn("Auto-live failed:", requestMessage(error));
       // Cancelling the transition cannot discard a published scene's save failure.
       if (!this.#closed && (generation === this.#autoTakeGeneration || sceneAccepted)) {
         this.#resetAutoTake();
@@ -610,7 +610,7 @@ export class TournamentService {
       .catch((error: unknown) => {
         throw new ProviderError(
           "persistence_failed",
-          "The scene changed, but its settings could not be saved locally. Check the state file location and permissions.",
+          "The change was applied, but could not be saved locally. Check the state file location and permissions.",
           { cause: error },
         );
       });

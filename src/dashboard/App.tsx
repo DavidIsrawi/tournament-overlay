@@ -11,6 +11,7 @@ import {
   buildBracketPhases,
   commandErrorTitle,
   connectionNotice,
+  countLabel,
   failedInPreview,
   formatTime,
   poolToOpen,
@@ -55,10 +56,6 @@ function Notice({
       {children}
     </div>
   );
-}
-
-function setCountLabel(count: number): string {
-  return `${String(count)} ${count === 1 ? "set" : "sets"}`;
 }
 
 export function App(): ReactNode {
@@ -262,7 +259,7 @@ export function App(): ReactNode {
             <StatusDot tone={socketStatus === "connected" ? "good" : "warn"} />
             <span>
               <strong>
-                {socketStatus === "connected" ? "Server live" : socketStatus}
+                {connected ? "Server connected" : "Server reconnecting…"}
               </strong>
               <small>
                 {state.connection.status === "fresh"
@@ -334,7 +331,7 @@ export function App(): ReactNode {
                 {phase.groups.length > 1 ? (
                   <small>{phase.groups.length} pools</small>
                 ) : first.setsLoaded && (
-                  <small>{setCountLabel(first.sets.length)}</small>
+                  <small>{countLabel(first.sets.length, "set")}</small>
                 )}
               </button>
             );
@@ -391,7 +388,7 @@ export function App(): ReactNode {
           <Notice
             tone="warn"
             variant="warning"
-            title="Couldn't update live set"
+            title="Couldn't update on-air set"
             message={state.liveConnection.message}
           />
         )}
