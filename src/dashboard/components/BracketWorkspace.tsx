@@ -3,7 +3,7 @@ import type {
   NormalizedSet,
   ServerState,
 } from "../../shared/contracts.ts";
-import { bracketCountLabel, buildVisibleRounds } from "../helpers.ts";
+import { bracketCountLabel, bracketShowsLoading, buildVisibleRounds } from "../helpers.ts";
 import {
   useMemo,
   useState,
@@ -84,6 +84,7 @@ export function BracketWorkspace({
     () => buildVisibleRounds(group?.sets ?? [], query, showCompleted),
     [group?.sets, query, showCompleted],
   );
+  const loading = bracketShowsLoading(state);
   const heading = poolLabel === undefined ? phaseLabel : `${phaseLabel} · ${poolLabel}`;
   const search = query.trim();
   const suggestions = [
@@ -107,7 +108,9 @@ export function BracketWorkspace({
               : "Select a set to preview, then choose Go live to put it on air."}
           </p>
           <p>
-            {group === undefined
+            {loading
+              ? state.connection.message
+              : group === undefined
               ? "Load an event to browse its phases and pools."
               : !group.setsLoaded && state.connection.message !== null
                 ? state.connection.message
@@ -139,16 +142,15 @@ export function BracketWorkspace({
         </label>
       </div>
 
-      {group === undefined ? (
+      {loading && rounds.length === 0 ? (
+        <div className="empty-state">
+          <h2>{group === undefined ? "Loading event" : "Loading bracket"}</h2>
+        </div>
+      ) : group === undefined ? (
         <div className="empty-state">
           <AnchorIcon />
           <h2>No bracket loaded</h2>
           <p>Enter a StartGG event URL or slug in the controls above.</p>
-        </div>
-      ) : !group.setsLoaded && rounds.length === 0 && state.connection.status === "loading" ? (
-        <div className="empty-state">
-          <h2>Loading bracket</h2>
-          <p>{state.connection.message ?? "Fetching sets from StartGG…"}</p>
         </div>
       ) : !group.setsLoaded && rounds.length === 0 ? (
         <div className="empty-state">

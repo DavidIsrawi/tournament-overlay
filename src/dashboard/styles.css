@@ -1418,10 +1418,22 @@ summary:focus-visible {
   border-radius: var(--radius-control);
 }
 
+.token-form__status {
+  min-height: 20px;
+  color: var(--bad);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.token-form__status--saved {
+  color: var(--good);
+}
+
 .token-form__actions {
   display: flex;
   gap: 10px;
-  margin-top: 7px;
 }
 
 .setup-panel__privacy {
@@ -1437,13 +1449,9 @@ summary:focus-visible {
   font-weight: 800;
 }
 
-.setup-panel__status {
+.setup-panel__content > .button {
   display: block;
-  min-height: 20px;
-  margin-top: 14px;
-  color: var(--bad);
-  font-size: 13px;
-  font-weight: 700;
+  margin-top: 20px;
 }
 
 @media (max-width: 1080px) {

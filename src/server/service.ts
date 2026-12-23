@@ -209,6 +209,7 @@ export class TournamentService {
         lastUpdatedAt: current.connection.lastUpdatedAt,
         nextPollAt: null,
         failureCount: 0,
+        failure: null,
       },
     });
   }
@@ -227,6 +228,7 @@ export class TournamentService {
             ...IDLE_CONNECTION,
             status: "error",
             message: this.#restoreError.message,
+            failure: { action: "restore_settings", retryable: false, failedAt: new Date().toISOString() },
           },
         });
       },
@@ -544,7 +546,8 @@ export class TournamentService {
         this.#commit({
           autoTake: {
             status: "error",
-            message: sceneAccepted ? requestMessage(error) : `Auto-live failed. ${requestMessage(error)} Choose Go live to retry.`,
+            code: error instanceof ProviderError ? error.code : "command_failed",
+            message: requestMessage(error),
           },
         });
       }

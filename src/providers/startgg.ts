@@ -295,6 +295,12 @@ function abortReason(signal: AbortSignal): Error {
     : new DOMException("The StartGG request was cancelled.", "AbortError");
 }
 
+// StartGG answers a bad token with HTTP 400 and "Invalid authentication token".
+function tokenRejected({ response }: ClientError): boolean {
+  return response.status === 401 || response.status === 403 ||
+    (response.status === 400 && /invalid authentication token/i.test(String(response["body"])));
+}
+
 function retryAfterMs(error: ClientError, fallbackMs: number): number {
   const value = error.response.headers.get("retry-after");
   if (value === null) {
@@ -751,6 +757,13 @@ export class StartGgProvider implements TournamentDataProvider {
             );
           }
           continue;
+        }
+        if (error instanceof ClientError && tokenRejected(error)) {
+          throw new ProviderError(
+            "provider_request_failed",
+            "StartGG rejected the API token. Choose API token in the header to replace it.",
+            { cause: error },
+          );
         }
         if (error instanceof ClientError) {
           throw new ProviderError(

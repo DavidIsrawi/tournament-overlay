@@ -199,6 +199,8 @@ countdown starts then. Its status and Cancel auto-live action remain visible
 in Preview. Manual overrides, a hidden overlay,
 changed selections, and stale on-air scores cancel it. Failed fetches keep the
 current set on air. A failed settings save reports that the change was not saved.
+Manual and automatic failures look the same in Preview: the reason,
+**Dismiss**, and **Retry going live** when the set isn't on air.
 
 The overlay owns a transparent 1920x1080 canvas. Player plates, round context,
 and the helm stay in the upper broadcast-safe band; the purple tournament/event
@@ -259,7 +261,12 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 - **Set cards:** warm paper, subtle fleck material, left state rail, and asymmetric corners. Selected cards add a purple outline; completed cards use teal on the state rail.
 - **Notices:** Loading, stale-data, error, and update messages float in a stack
   at the bottom right, so they never move the broadcast desk or bracket. Errors
-  use Danger, available updates use Chart Sand, and everything else uses Warning.
+  use Danger, loading and available updates use Chart Sand, and everything else
+  uses Warning. The loading notice appears only once the selected pool has fully
+  loaded; until then, the bracket area says what's loading.
+  One problem gets one message, beside the control that failed or as a notice if
+  there is no such control, and it ends when the problem ends. Titles say what
+  failed; the text says why.
 - **Broadcast desk:** Raised Navy with a restrained diagonal texture and brass
   bottom edge. A filled green dot and green label mark the on-air set. Preview
   uses an outlined dot and muted sand (`#d6c8b1`) and teal (`#aebfbe`) plates.

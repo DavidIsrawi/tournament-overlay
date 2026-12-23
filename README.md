@@ -68,7 +68,9 @@ Open:
 
 Browsing sets, phases, or another event never replaces the set on air.
 **Go live** fetches the latest scores before switching. If the fetch fails,
-the previous set stays on air. Choose **Retry going live** to try again.
+the previous set stays on air and Preview says why. Choose **Retry going live**
+to try again, or **Dismiss** the message. It also clears once that set goes on air,
+an Auto-live countdown starts for it, or you select another set.
 Side swaps and overlay-design changes go on air immediately.
 
 Loaded players without a reported score display `0` in the bracket, Preview,
@@ -77,6 +79,8 @@ and the overlay. Unresolved players keep a placeholder until they are known.
 The **On air / Preview** desk stays above the bracket while you scroll,
 including on narrow screens. Event loading collapses after setup; open
 **Change event** to browse another event without replacing the set on air.
+The current bracket and Preview stay in place until the new event is found, so
+a mistyped URL doesn't clear them.
 The toolbar keeps **Swap sides**, **Refresh data**, and **Auto-live** in reach as you scroll through sets. Open **Settings**
 to change the overlay design or player details, or to copy the OBS URL.
 On short windows, the broadcast desk scrolls as one viewport-bounded area so
@@ -101,7 +105,7 @@ remain visible above the separately scrolling settings.
 - **Cancel auto-live**, **Go live**, **Refresh data**, changing the event, phase,
   pool, or selected set, turning the setting off, and stale on-air scores cancel
   the automatic transition. Completed or unresolved next sets never go live
-  automatically. Preview reports failures. Choose **Go live** to retry a failed fetch.
+  automatically. Preview reports failures the same way as for **Go live**.
   Auto-live never interrupts a manual switch. A failed
   save remains visible even if auto-live was cancelled after the switch.
   The setting is saved, but countdowns are not resumed after restart or started
@@ -124,6 +128,10 @@ genesis-9/event/melee-singles
 ```
 
 An absent token, invalid input, provider error, or stale connection is reported explicitly in the dashboard.
+Each notice names what failed, such as **Couldn't refresh bracket**, and gives the reason.
+**Try again** appears only when it can work. It refreshes the bracket and keeps your place.
+After a failed event load, it loads the event in the field instead if you've edited it.
+If StartGG rejects the token, choose **API token** in the header to replace it.
 
 ## Production
 
@@ -343,7 +351,7 @@ its allocated resources instead of leaving a second background poller running.
 Clients connect to `/ws` and identify themselves:
 
 ```json
-{"type":"client.hello","appVersion":"<installed package version>","protocolVersion":9,"client":"dashboard"}
+{"type":"client.hello","appVersion":"<installed package version>","protocolVersion":10,"client":"dashboard"}
 ```
 
 The server answers with the complete current state:
@@ -383,7 +391,8 @@ Use `{"type":"overlay.visibility","visible":false}` to hide the overlay, or
 two distinct player detail fields; the other choices are `country` and `social`.
 Minimal does not display player details.
 The state carries separate `connection` (bracket) and `liveConnection`
-(on-air set) freshness. All messages are validated against the shared Zod
+(on-air set) freshness. After a failure, `connection.failure` names the action
+that failed, when it failed, and whether retrying can work. All messages are validated against the shared Zod
 contracts. Reconnect uses bounded exponential delay and always resynchronizes
 from a full snapshot.
 
@@ -407,6 +416,9 @@ from a full snapshot.
   bracket freshness.
 - Transient bracket-load and on-air set failures retry automatically; invalid
   input, missing credentials, and missing resources require operator action.
+  If **Change event** can't find the new event, it isn't retried automatically
+  and the current bracket resumes refreshing. Once the event is found, a failed
+  pool load retries as usual.
 - Provider failures use bounded exponential backoff, capped at 120 seconds.
 - Connection state distinguishes idle, loading, fresh, stale, and error, with the last successful update exposed to clients.
 - Event metadata paginates pools as well as sets. Multi-participant

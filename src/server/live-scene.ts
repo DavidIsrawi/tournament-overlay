@@ -10,7 +10,7 @@ import {
   type NormalizedSet,
   type ProviderId,
 } from "../shared/contracts.ts";
-import { canRetry, IDLE_CONNECTION, requestMessage, retryDelay } from "./provider-recovery.ts";
+import { asProviderError, canRetry, IDLE_CONNECTION, requestMessage, retryDelay } from "./provider-recovery.ts";
 
 interface LiveSceneSnapshot {
   readonly event: NormalizedEvent | null;
@@ -73,7 +73,7 @@ export class LiveScene {
       this.#acceptTake(event, set);
     } catch (error) {
       controller.signal.throwIfAborted();
-      throw error;
+      throw asProviderError(error);
     } finally {
       controller.signal.removeEventListener("abort", onAbort);
       if (this.#takeController === controller) {
@@ -219,7 +219,7 @@ export class LiveScene {
     this.#connection = {
       ...this.#connection,
       status: this.#set === null ? "error" : "stale",
-      message: requestMessage(error),
+      message: asProviderError(error).message,
       nextPollAt: retry ? new Date(Date.now() + delay).toISOString() : null,
       failureCount,
     };
