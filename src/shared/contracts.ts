@@ -10,7 +10,7 @@ import {
   type OverlayMetadataField,
 } from "./overlay-metadata.ts";
 
-export const PROTOCOL_VERSION = 9 as const;
+export const PROTOCOL_VERSION = 10 as const;
 
 export type ProviderId = "startgg" | (string & {});
 
@@ -136,6 +136,25 @@ export interface ConnectionState {
   readonly failureCount: number;
 }
 
+const BRACKET_ACTIONS = [
+  "load_event",
+  "load_bracket",
+  "refresh_bracket",
+  "save_settings",
+  "restore_settings",
+] as const;
+
+export type BracketAction = (typeof BRACKET_ACTIONS)[number];
+
+export interface BracketConnectionState extends ConnectionState {
+  readonly failure: {
+    readonly action: BracketAction;
+    readonly retryable: boolean;
+    // Tells a new failure from an earlier one that reads the same.
+    readonly failedAt: string;
+  } | null;
+}
+
 export interface ServerState {
   readonly appVersion: string;
   readonly protocolVersion: typeof PROTOCOL_VERSION;
@@ -143,7 +162,7 @@ export interface ServerState {
   readonly startedAt: string;
   readonly providers: readonly ProviderDescriptor[];
   readonly operator: OperatorState;
-  readonly connection: ConnectionState;
+  readonly connection: BracketConnectionState;
   readonly liveConnection: ConnectionState;
   readonly event: NormalizedEvent | null;
   readonly overlay: OverlayView;
@@ -159,6 +178,7 @@ export type AutoTakeState =
     }
   | {
       readonly status: "error";
+      readonly code: string;
       readonly message: string;
     };
 
@@ -390,6 +410,14 @@ const connectionStateSchema = z.object({
   failureCount: z.number().int().nonnegative(),
 });
 
+const bracketConnectionStateSchema = connectionStateSchema.extend({
+  failure: z.object({
+    action: z.enum(BRACKET_ACTIONS),
+    retryable: z.boolean(),
+    failedAt: z.iso.datetime(),
+  }).nullable(),
+});
+
 const overlayPlayerSchema = z.object({
   sourceEntrantId: z.string(),
   displayName: z.string(),
@@ -431,7 +459,7 @@ export const serverStateSchema = z.object({
     }),
   ),
   operator: operatorStateSchema,
-  connection: connectionStateSchema,
+  connection: bracketConnectionStateSchema,
   liveConnection: connectionStateSchema,
   event: normalizedEventSchema.nullable(),
   overlay: overlayViewSchema,
@@ -444,6 +472,7 @@ export const serverStateSchema = z.object({
     }),
     z.object({
       status: z.literal("error"),
+      code: z.string().min(1),
       message: z.string().min(1),
     }),
   ]).nullable().default(null),

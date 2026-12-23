@@ -1,4 +1,5 @@
 import { useTournamentSocket } from "../shared/browser-client.ts";
+import type { ClientCommand } from "../shared/contracts.ts";
 import { BracketWorkspace } from "./components/BracketWorkspace.tsx";
 import { PoolPicker } from "./components/PoolPicker.tsx";
 import { SceneRail } from "./components/SceneRail.tsx";
@@ -8,11 +9,15 @@ import { useUpdates } from "./useUpdates.ts";
 import {
   bracketShowsLoading,
   buildBracketPhases,
+  commandErrorTitle,
   connectionNotice,
+  failedInPreview,
   formatTime,
   poolToOpen,
   readDismissedUpdate,
+  retryCommand,
   saveDismissedUpdate,
+  type EventInput,
   type StatusTone,
 } from "./helpers.ts";
 import {
@@ -57,7 +62,7 @@ function setCountLabel(count: number): string {
 }
 
 export function App(): ReactNode {
-  const { state, socketStatus, error, failedCommand, sendCommand, pendingCommands, dismissError, upgradeRequired } =
+  const { state, socketStatus, error, commandError, sendCommand, pendingCommands, dismissError, upgradeRequired } =
     useTournamentSocket("dashboard");
   const [providerInput, setProviderId] = useState<string | null>(null);
   const [eventDraft, setEventInput] = useState<string | null>(null);
@@ -110,15 +115,24 @@ export function App(): ReactNode {
     if (loadingEvent) return;
     // Loading the same event again doesn't change its ID, so close setup here instead.
     if (reloadingEventId.current !== undefined && reloadingEventId.current === eventId &&
-        connected && bracketFresh && failedCommand?.type !== "event.load") {
+        connected && bracketFresh && commandError?.command?.type !== "event.load") {
       setShowEventSetup(false);
     }
     reloadingEventId.current = undefined;
-  }, [loadingEvent, eventId, connected, bracketFresh, failedCommand]);
+  }, [loadingEvent, eventId, connected, bracketFresh, commandError]);
+
+  const submittedEvent = useRef<EventInput | null>(null);
+  const sendEventCommand = (command: ClientCommand): boolean => {
+    const sent = sendCommand(command);
+    if (sent && command.type === "event.load") {
+      submittedEvent.current = command;
+    }
+    return sent;
+  };
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (sendCommand({ type: "event.load", providerId, input: eventInput })) {
+    if (sendEventCommand({ type: "event.load", providerId, input: eventInput })) {
       reloadingEventId.current = eventId;
     }
   };
@@ -177,7 +191,7 @@ export function App(): ReactNode {
           onSaved={() => {
             setShowTokenSetup(false);
             // The failure may have been the old token, and a refresh wouldn't clear it.
-            if (failedCommand?.type === "event.load") dismissError();
+            if (commandError?.command?.type === "event.load") dismissError();
           }}
           aboutLabel={aboutLabel}
           onAbout={() => setShowAbout(true)}
@@ -187,7 +201,9 @@ export function App(): ReactNode {
     );
   }
 
-  const notice = bracketShowsLoading(state) ? null : connectionNotice(state.connection, null);
+  const notice = bracketShowsLoading(state) ? null : connectionNotice(state.connection);
+  const actionError = commandError ??
+    (error === null ? null : { code: "connection_error", message: error, command: null });
   const pools = activePhase !== undefined && activePhase.groups.length > 1 ? activePhase.groups : [];
   const selectGroup = (phaseGroupId: string): void => {
     reloadingEventId.current = undefined;
@@ -293,7 +309,8 @@ export function App(): ReactNode {
         send={sendCommand}
         connected={connected}
         pendingCommands={pendingCommands}
-        failedCommand={failedCommand}
+        commandError={commandError}
+        dismissError={dismissError}
       />
 
       <nav className="phase-tabs" aria-label="Bracket phases">
@@ -345,14 +362,25 @@ export function App(): ReactNode {
       </div>
 
       <div className="notices">
+        {!connected && (
+          <Notice
+            tone="bad"
+            variant="error"
+            title="Server disconnected"
+            message="Reconnecting automatically. If this continues, check that Tournament Overlay is still running."
+          />
+        )}
         {notice !== null && (
           <Notice {...notice}>
             {notice.canRetry && (
               <button
                 className="button button--small"
                 type="button"
-                disabled={!connected || pending("refresh")}
-                onClick={() => sendCommand({ type: "refresh" })}
+                disabled={!connected || pending("refresh") || pending("event.load") ||
+                  (state.connection.failure?.action === "load_event" && eventInput.trim() === "")}
+                onClick={() => sendEventCommand(
+                  retryCommand(state, { providerId, input: eventInput }, submittedEvent.current),
+                )}
               >
                 Try again
               </button>
@@ -363,12 +391,17 @@ export function App(): ReactNode {
           <Notice
             tone="warn"
             variant="warning"
-            title="Live set update failed"
+            title="Couldn't update live set"
             message={state.liveConnection.message}
           />
         )}
-        {error !== null && (
-          <Notice tone="bad" variant="error" title="Action needs attention" message={error}>
+        {connected && actionError !== null && !failedInPreview(state, actionError) && (
+          <Notice
+            tone="bad"
+            variant="error"
+            title={commandErrorTitle(actionError)}
+            message={actionError.message}
+          >
             <button className="button button--small" type="button" onClick={dismissError}>Dismiss</button>
           </Notice>
         )}

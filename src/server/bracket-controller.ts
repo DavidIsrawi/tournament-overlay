@@ -6,7 +6,8 @@ import {
 } from "../providers/index.ts";
 import {
   findSet,
-  type ConnectionState,
+  type BracketAction,
+  type BracketConnectionState,
   type NormalizedEvent,
   type NormalizedPhaseGroup,
   type OperatorState,
@@ -18,7 +19,7 @@ import {
   resolvePhaseGroupSelection,
   resolveSetSelection,
 } from "./bracket-data.ts";
-import { canRetry, IDLE_CONNECTION, requestMessage, retryDelay } from "./provider-recovery.ts";
+import { asProviderError, canRefresh, canRetry, IDLE_CONNECTION, requestMessage, retryDelay } from "./provider-recovery.ts";
 
 export const BRACKET_REFRESH_INTERVAL_MS = 15_000;
 
@@ -30,7 +31,7 @@ type BracketSelection = Pick<
 interface BracketState {
   readonly selection: BracketSelection;
   readonly event: NormalizedEvent | null;
-  readonly connection: ConnectionState;
+  readonly connection: BracketConnectionState;
 }
 
 // The hub remains authoritative; bracket operations cannot mutate live selections
@@ -92,6 +93,7 @@ export class BracketController {
       selectedPhaseGroupId: preserveSelection ? previous.selection.selectedPhaseGroupId : null,
       selectedSetId: preserveSelection ? previous.selection.selectedSetId : null,
     };
+    let loadingEvent = !preserveSelection || previous.event?.slug !== loadingSelection.eventInput;
     this.state.publish({
       ...(replacing ? {} : { selection: loadingSelection }),
       connection: {
@@ -99,6 +101,7 @@ export class BracketController {
         status: "loading",
         message: "Loading event\u2026",
         nextPollAt: null,
+        failure: null,
       },
     });
 
@@ -121,6 +124,8 @@ export class BracketController {
       });
       replacing = false;
 
+      loadingEvent = false;
+
       const group = event.phaseGroups.find((candidate) => candidate.id === selectedPhaseGroupId);
       if (group !== undefined) {
         event = await this.#loadPhaseGroup(provider, event, group, generation, controller.signal);
@@ -140,6 +145,7 @@ export class BracketController {
           lastUpdatedAt: new Date().toISOString(),
           nextPollAt: selectedPhaseGroupId === null ? null : this.#nextPollAt(),
           failureCount: 0,
+          failure: null,
         },
       });
       await this.state.save();
@@ -150,7 +156,12 @@ export class BracketController {
         if (replacing) {
           this.#resume(previous.connection, generation);
         } else {
-          this.#failed(error, generation, () => this.loadEvent(providerId, input, true));
+          throw this.#failed(
+            error,
+            generation,
+            loadingEvent ? "load_event" : this.#bracketAction(),
+            () => this.loadEvent(providerId, input, true),
+          );
         }
       }
       throw error;
@@ -192,6 +203,7 @@ export class BracketController {
                 lastUpdatedAt: group.setsFetchedAt,
                 nextPollAt: new Date(Date.now() + this.refreshIntervalMs - age).toISOString(),
                 failureCount: 0,
+                failure: null,
               }
             : {
                 ...state.connection,
@@ -199,6 +211,7 @@ export class BracketController {
                 lastUpdatedAt: group.setsFetchedAt,
                 message: this.#loadingMessage(event, group.id),
                 nextPollAt: null,
+                failure: null,
               },
         });
         await this.state.save();
@@ -222,6 +235,7 @@ export class BracketController {
           lastUpdatedAt: new Date().toISOString(),
           nextPollAt: this.#nextPollAt(),
           failureCount: 0,
+          failure: null,
         },
       });
       if (!background || selectedSetId !== selection.selectedSetId) {
@@ -231,7 +245,7 @@ export class BracketController {
       this.#scheduleRefresh(this.refreshIntervalMs, generation);
     } catch (error) {
       if (generation === this.#generation) {
-        this.#failed(error, generation);
+        throw this.#failed(error, generation, this.#bracketAction());
       }
       throw error;
     } finally {
@@ -266,7 +280,7 @@ export class BracketController {
 
   // The failed request was for another event, so this bracket's status still holds.
   // Retrying that request later could replace the bracket while it's in use.
-  #resume(connection: ConnectionState, generation: number): void {
+  #resume(connection: BracketConnectionState, generation: number): void {
     this.state.publish({ connection });
     const { providerId, eventInput } = this.state.get().selection;
     const reload = connection.status === "fresh"
@@ -279,7 +293,19 @@ export class BracketController {
     }
   }
 
-  #failed(error: unknown, generation: number, retry?: () => Promise<void>): void {
+  #bracketAction(): BracketAction {
+    const { event, selection } = this.state.get();
+    const group = event?.phaseGroups.find((candidate) => candidate.id === selection.selectedPhaseGroupId);
+    return group?.setsLoaded === true ? "refresh_bracket" : "load_bracket";
+  }
+
+  #failed(
+    cause: unknown,
+    generation: number,
+    action: BracketAction,
+    retry?: () => Promise<void>,
+  ): ProviderError {
+    const error = asProviderError(cause);
     const current = this.state.get();
     const failureCount = current.connection.failureCount + 1;
     const delay = retryDelay(this.retryIntervalMs, failureCount);
@@ -288,16 +314,20 @@ export class BracketController {
       connection: {
         ...current.connection,
         status: current.event === null ? "error" : "stale",
-        message: error instanceof ProviderError ? error.message
-          : error instanceof Error ? `Provider request failed: ${error.message}`
-            : "Provider request failed with an unknown error.",
+        message: error.message,
         nextPollAt: retryable ? new Date(Date.now() + delay).toISOString() : null,
         failureCount,
+        failure: {
+          action: error.code === "persistence_failed" ? "save_settings" : action,
+          retryable: canRefresh(error),
+          failedAt: new Date().toISOString(),
+        },
       },
     });
     if (retryable) {
       this.#scheduleRefresh(delay, generation, retry);
     }
+    return error;
   }
 
   #scheduleRefresh(delayMs: number, generation: number, retry?: () => Promise<void>): void {

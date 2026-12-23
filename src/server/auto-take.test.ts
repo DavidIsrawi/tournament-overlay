@@ -290,7 +290,7 @@ describe("automatic next-set take", () => {
     const result = fixture.service.dispatch({ type: "live.restore" }).then(() => null, (error: unknown) => error);
     await vi.advanceTimersByTimeAsync(0);
     fixture.requests[0]?.reject(new Error("Restore offline"));
-    expect(await result).toMatchObject({ message: "Restore offline" });
+    expect(await result).toMatchObject({ message: expect.stringContaining("Restore offline") as unknown });
     fixture.completeLive();
     await vi.advanceTimersByTimeAsync(1_000);
     expect(fixture.service.getState().autoTake?.status).toBe("countdown");
@@ -367,6 +367,7 @@ describe("automatic next-set take", () => {
     await vi.advanceTimersByTimeAsync(AUTO_TAKE_DELAY_MS);
     expect(disk.service.getState().overlay.setId).toBe("group-1-b");
     expectAutoTakeError(disk.service, "could not be saved locally");
+    expect(disk.service.getState().autoTake).toMatchObject({ code: "persistence_failed" });
   });
 
   it("cancels an in-flight automatic fetch even if the provider ignores its abort signal", async () => {

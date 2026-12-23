@@ -10,8 +10,8 @@ import {
   OVERLAY_METADATA_FIELDS,
   OVERLAY_METADATA_LABELS,
 } from "../../shared/overlay-metadata.ts";
-import { formatTime, overlayUrl } from "../helpers.ts";
-import type { PendingCommand } from "../../shared/command-tracker.ts";
+import { failedInPreview, formatTime, goLiveFailure, overlayUrl } from "../helpers.ts";
+import type { CommandError, PendingCommand } from "../../shared/command-tracker.ts";
 import {
   useEffect,
   useRef,
@@ -76,13 +76,15 @@ export function SceneRail({
   send,
   connected,
   pendingCommands,
-  failedCommand,
+  commandError,
+  dismissError,
 }: {
   readonly state: ServerState;
   readonly send: (command: ClientCommand) => boolean;
   readonly connected: boolean;
   readonly pendingCommands: readonly PendingCommand[];
-  readonly failedCommand: ClientCommand | null;
+  readonly commandError: CommandError | null;
+  readonly dismissError: () => void;
 }): ReactNode {
   const selectedSet = findSet(state.event, state.operator.selectedSetId);
   const preview = deriveOverlayView(
@@ -130,8 +132,11 @@ export function SceneRail({
   const fresh = connected && status === "fresh";
   const liveStatus = !connected ? "Server disconnected" :
     fresh ? "Updated" : status === "idle" ? "No live scores" : `Live data ${status}`;
-  const retry = !(alreadyLive && visible) && failedCommand?.type === "live.take" &&
-    failedCommand.eventId === state.event?.id && failedCommand.setId === selectedSet?.id;
+  const automatic = state.autoTake?.status === "error" ? null : state.autoTake;
+  const failure = state.autoTake?.status === "error" ? state.autoTake
+    : failedInPreview(state, commandError) ? commandError : null;
+  const retry = failure !== null && selectedSet !== null && !(alreadyLive && visible);
+  const showFailure = failure !== null && connected && !switching && !pending("set.select");
 
   function previewStatus(): string {
     if (!connected) return "Server disconnected";
@@ -140,7 +145,6 @@ export function SceneRail({
     if (pending("set.select")) return "Loading preview…";
     if (!selectedSet) return "Select a set from the bracket";
     if (alreadyLive && visible) return "Already on air";
-    if (retry) return "Couldn’t go live";
     if (preview.status === "stale") return "Preview scores may be stale";
     if (preview.players.includes(null)) return "Waiting for players";
     return "Ready to broadcast";
@@ -188,14 +192,28 @@ export function SceneRail({
           )}
         </SceneBoard>
         <SceneBoard side="preview" view={preview} heading="Preview">
-          {state.autoTake === null ? (
+          {showFailure ? (
+            <>
+              <p className="scene__warning" role="alert">{goLiveFailure(failure)}</p>
+              <button
+                className="button button--quiet button--small"
+                type="button"
+                disabled={pending("live.auto.cancel")}
+                onClick={() => {
+                  if (failure === commandError) dismissError();
+                  else send({ type: "live.auto.cancel" });
+                }}
+              >
+                Dismiss
+              </button>
+            </>
+          ) : automatic === null ? (
             <p role="status">{previewStatus()}</p>
           ) : (
             <>
-              <p className="scene__warning" role={state.autoTake.status === "error" ? "alert" : "status"}>
-                {state.autoTake.status === "error" ? state.autoTake.message :
-                  !connected ? "Auto-live status unknown" :
-                  state.autoTake.status === "taking" ? "Refreshing scores…" :
+              <p className="scene__warning" role="status">
+                {!connected ? "Auto-live status unknown" :
+                  automatic.status === "taking" ? "Refreshing scores…" :
                     `Going live in ${String(countdownSeconds)}s`}
               </p>
               <button
@@ -204,7 +222,7 @@ export function SceneRail({
                 disabled={!connected || pending("live.auto.cancel")}
                 onClick={() => send({ type: "live.auto.cancel" })}
               >
-                {state.autoTake.status === "error" ? "Dismiss auto-live error" : "Cancel auto-live"}
+                Cancel auto-live
               </button>
             </>
           )}

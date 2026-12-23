@@ -10,7 +10,7 @@ import {
   type OverlayAnimationEvent,
 } from "./overlay-events.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CommandTracker, type PendingCommand } from "./command-tracker.ts";
+import { CommandTracker, type CommandError, type PendingCommand } from "./command-tracker.ts";
 import { APP_VERSION } from "./app-info.ts";
 import { reloadMessage, snapshotNeedsReload } from "./compatibility.ts";
 
@@ -24,7 +24,7 @@ interface TournamentSocket {
   readonly state: ServerState | null;
   readonly socketStatus: SocketStatus;
   readonly error: string | null;
-  readonly failedCommand: ClientCommand | null;
+  readonly commandError: CommandError | null;
   readonly animationEvents: readonly OverlayAnimationEvent[];
   readonly pendingCommands: readonly PendingCommand[];
   readonly upgradeRequired: boolean;
@@ -53,7 +53,7 @@ export function useTournamentSocket(
   const nextAnimationSequenceRef = useRef(1);
   const commandsRef = useRef(new CommandTracker());
   const [pendingCommands, setPendingCommands] = useState<readonly PendingCommand[]>([]);
-  const [commandError, setCommandError] = useState<CommandTracker["error"]>(null);
+  const [commandError, setCommandError] = useState<CommandError | null>(null);
 
   const updateCommands = useCallback((): void => {
     setPendingCommands(commandsRef.current.pending);
@@ -128,10 +128,7 @@ export function useTournamentSocket(
           attempts = 0;
           setSocketStatus("connected");
           setError(null);
-          commandsRef.current.reconcileBracket(
-            message.data.state.connection.status,
-            message.data.state.event?.id ?? null,
-          );
+          commandsRef.current.reconcile(message.data.state);
           updateCommands();
           const events = deriveOverlayAnimationEvents(
             stateRef.current?.overlay ?? null,
@@ -153,7 +150,7 @@ export function useTournamentSocket(
           if (message.data.code === "command_superseded" && message.data.commandId !== null) {
             commandsRef.current.acknowledge(message.data.commandId);
           } else {
-            commandsRef.current.fail(message.data.commandId, message.data.message);
+            commandsRef.current.fail(message.data.commandId, message.data.message, message.data.code);
           }
           updateCommands();
         }
@@ -238,8 +235,8 @@ export function useTournamentSocket(
   return {
     state,
     socketStatus,
-    error: upgradeRequired ? reloadMessage(client) : commandError?.message ?? error,
-    failedCommand: commandError?.command ?? null,
+    error: upgradeRequired ? reloadMessage(client) : error,
+    commandError,
     animationEvents,
     sendCommand,
     pendingCommands,
