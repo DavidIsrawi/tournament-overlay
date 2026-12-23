@@ -68,7 +68,9 @@ Open:
 
 Browsing sets, phases, or another event never replaces the live scoreboard.
 **Go live** fetches the latest scores before switching. If the fetch fails,
-the previous scene stays on air. Choose **Retry going live** to try again.
+the previous scene stays on air and Preview says why. Choose **Retry going live**
+to try again, or **Dismiss** the message. It also clears once that set goes on air,
+an Auto-live countdown starts for it, or you select another set.
 Side swaps and overlay-design changes apply to the live output immediately.
 
 Loaded players without a reported score display `0` in the bracket, preview,
@@ -100,7 +102,7 @@ remain visible above the separately scrolling settings.
 - **Cancel auto-live**, **Go live**, hiding output, changing the
   event/phase/selected set, disabling the setting, and stale live data cancel the
   automatic transition. Completed or unresolved next sets are never taken
-  automatically. Preview reports failures. Choose **Go live** to retry a failed fetch.
+  automatically. Preview reports failures the same way as for **Go live**.
   Auto-live never interrupts a manual switch. A failed
   scene save remains visible even if auto-live was cancelled after the switch.
   The setting is saved, but countdowns are not resumed after restart or started
@@ -123,6 +125,8 @@ genesis-9/event/melee-singles
 ```
 
 An absent token, invalid input, provider error, or stale connection is reported explicitly in the dashboard.
+Each notice names what failed, such as **Couldn't refresh bracket**, and gives the reason.
+**Try again** appears only when retrying can work, and loads the event currently in the field.
 
 ## Production
 
@@ -341,7 +345,7 @@ its allocated resources instead of leaving a second background poller running.
 Clients connect to `/ws` and identify themselves:
 
 ```json
-{"type":"client.hello","appVersion":"<installed package version>","protocolVersion":9,"client":"dashboard"}
+{"type":"client.hello","appVersion":"<installed package version>","protocolVersion":10,"client":"dashboard"}
 ```
 
 The server answers with the complete current state:
@@ -381,7 +385,8 @@ Use `{"type":"overlay.visibility","visible":false}` to hide output, or
 two distinct player detail fields; the other choices are `country` and `social`.
 Minimal does not display player details.
 The state carries separate `connection` (bracket) and `liveConnection`
-(broadcast set) freshness. All messages are validated against the shared Zod
+(broadcast set) freshness. After a failure, `connection.failure` names the action
+that failed and whether retrying can work. All messages are validated against the shared Zod
 contracts. Reconnect uses bounded exponential delay and always resynchronizes
 from a full snapshot.
 

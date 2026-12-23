@@ -5,8 +5,8 @@ import { normalizeStartGgEvent, ProviderRegistry } from "../../providers/index.t
 import { MemoryOperatorStore, fixtureEvent, fixtureProvider, fixtureSet } from "../../server/fixtures.test-support.ts";
 import { TournamentService } from "../../server/service.ts";
 import { deriveOverlayView, serverStateSchema, type ServerState } from "../../shared/contracts.ts";
-import type { PendingCommand } from "../../shared/command-tracker.ts";
-import { useTournamentSocket } from "../../shared/browser-client.ts";
+import type { CommandError, PendingCommand } from "../../shared/command-tracker.ts";
+import { useTournamentSocket, type SocketStatus } from "../../shared/browser-client.ts";
 import { App } from "../App.tsx";
 import { buildBracketPhases, poolToOpen } from "../helpers.ts";
 import { useUpdates } from "../useUpdates.ts";
@@ -72,22 +72,36 @@ function scene(score: number | null = 0): ServerState {
   };
 }
 
-function render(state: ServerState, pendingCommands: readonly PendingCommand[] = [], connected = true): string {
+function takeError(setId: string, code = "request_timeout", message = "StartGG did not respond."): CommandError {
+  return { code, message, command: { type: "live.take", eventId: "event-1", setId } };
+}
+
+function render(
+  state: ServerState,
+  pendingCommands: readonly PendingCommand[] = [],
+  connected = true,
+  commandError: CommandError | null = null,
+): string {
   return renderToStaticMarkup(createElement(SceneRail, {
     state,
     pendingCommands,
     connected,
     send: () => true,
-    failedCommand: null,
+    commandError,
+    dismissError: () => {},
   }));
 }
 
-function renderDashboard(state: ServerState, error: string | null = null): string {
+function renderDashboard(
+  state: ServerState,
+  commandError: CommandError | null = null,
+  socketStatus: SocketStatus = "connected",
+): string {
   vi.mocked(useTournamentSocket).mockReturnValue({
     state,
-    socketStatus: "connected",
-    error,
-    failedCommand: null,
+    socketStatus,
+    error: null,
+    commandError,
     animationEvents: [],
     pendingCommands: [],
     upgradeRequired: false,
@@ -301,13 +315,49 @@ describe("broadcast controls", () => {
       ...state,
       connection: { ...state.connection, status: "loading", message: "Loading Pools bracket…" },
       liveConnection: { ...state.liveConnection, status: "stale", message: "StartGG did not respond." },
-    }, "The previous set could not be loaded.");
+    }, takeError("match-two", "request_timeout", "The previous set could not be loaded."));
     const [page, notices] = html.split('<div class="notices">');
     expect(page).not.toContain('class="notice ');
     expect(page).not.toContain("StartGG did not respond.");
     expect(notices).toContain("Loading Pools bracket…");
     expect(notices).toContain("StartGG did not respond.");
     expect(notices).toMatch(/role="alert">.*The previous set could not be loaded\..*>Dismiss<\/button>/);
+  });
+
+  it("reports a failed Go live once, in Preview while it shows that set", () => {
+    const state = scene();
+    const shown = renderDashboard(state, takeError("match-one"));
+    expect(shown.match(/StartGG did not respond\./g)).toHaveLength(1);
+    expect(shown.split('<div class="notices">')[1]).not.toContain("StartGG did not respond.");
+    const elsewhere = renderDashboard(state, takeError("match-two"));
+    expect(elsewhere.match(/StartGG did not respond\./g)).toHaveLength(1);
+    expect(elsewhere.split('<div class="notices">')[1]).toContain("<strong>Couldn&#x27;t go live</strong>");
+  });
+
+  it("reports a dropped server once and holds other action errors until it returns", () => {
+    const unconfirmed = { code: "connection_lost", message: "Check what's on air.", command: null };
+    const dropped = renderDashboard(scene(), unconfirmed, "reconnecting");
+    expect(dropped.match(/class="notice /g)).toHaveLength(1);
+    expect(dropped).toContain("<strong>Server disconnected</strong>");
+    const returned = renderDashboard(scene(), unconfirmed);
+    expect(returned.match(/class="notice /g)).toHaveLength(1);
+    expect(returned).toContain("<strong>Action not confirmed</strong>");
+  });
+
+  it("offers no retry for an event that can't load as entered", () => {
+    const state = scene();
+    const failed = (retryable: boolean) => renderDashboard({
+      ...state,
+      event: null,
+      connection: {
+        ...state.connection, status: "error", message: "Use an event URL from start.gg.",
+        failure: { action: "load_event", retryable },
+      },
+      operator: { ...state.operator, eventInput: "https://example.com" },
+    });
+    expect(failed(false)).toContain("<strong>Couldn&#x27;t load event</strong>");
+    expect(failed(false)).not.toContain("Try again");
+    expect(failed(true)).toContain(">Try again</button>");
   });
 
   it("announces an update until that version is dismissed", () => {
@@ -332,13 +382,9 @@ describe("broadcast controls", () => {
     const state = scene();
     const next = fixtureSet("match-two");
     const event = { ...state.event!, phaseGroups: [{ ...state.event!.phaseGroups[0]!, sets: [next] }] };
-    const withFailure = (setId: string) => renderToStaticMarkup(createElement(SceneRail, {
-      state: { ...state, event, operator: { ...state.operator, selectedSetId: next.id } },
-      pendingCommands: [],
-      connected: true,
-      send: () => true,
-      failedCommand: { type: "live.take", eventId: event.id, setId },
-    }));
+    const withFailure = (setId: string) => render(
+      { ...state, event, operator: { ...state.operator, selectedSetId: next.id } }, [], true, takeError(setId),
+    );
     expect(withFailure(next.id)).toContain(">Retry going live</button>");
     expect(withFailure(next.id)).not.toContain("Ready to broadcast");
     expect(withFailure("other")).toContain(">Go live</button>");
@@ -413,9 +459,24 @@ describe("broadcast controls", () => {
     expect(html).not.toContain("Hide overlay");
   });
 
-  it("shows automatic failures as an explicit dismissible alert", () => {
-    const html = render({ ...scene(), autoTake: { status: "error", message: "Auto-live failed." } });
-    expect(html).toContain('role="alert">Auto-live failed.');
-    expect(html).toContain("Dismiss auto-live error");
+  it("shows manual and automatic failures the same way, and says when only the save failed", () => {
+    const state = scene();
+    const next = fixtureSet("match-two");
+    const ready = {
+      ...state,
+      event: { ...state.event!, phaseGroups: [{ ...state.event!.phaseGroups[0]!, sets: [next] }] },
+      operator: { ...state.operator, selectedSetId: next.id },
+    };
+    const manual = render(ready, [], true, takeError(next.id));
+    expect(manual).toMatch(/role="alert">Couldn&#x27;t go live\. StartGG did not respond\.<\/p><button[^>]*>Dismiss<\/button>/);
+    expect(manual).toContain(">Retry going live</button>");
+    expect(render({
+      ...ready, autoTake: { status: "error", code: "request_timeout", message: "StartGG did not respond." },
+    })).toBe(manual);
+
+    const unsaved = render(state, [], true, takeError("match-one", "persistence_failed", "Settings could not be saved."));
+    expect(unsaved).toContain('role="alert">Settings could not be saved.');
+    expect(unsaved).not.toContain("Couldn&#x27;t go live");
+    expect(unsaved).not.toContain("Retry going live");
   });
 });

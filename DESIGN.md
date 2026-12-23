@@ -199,7 +199,8 @@ countdown starts then. Its status and Cancel auto-live action remain visible
 in Preview. Manual overrides, hidden output,
 changed selections, and stale live data cancel it. Failed fetches keep the
 current scene on air. A failed settings save reports that the new scene was
-not saved.
+not saved. Manual and automatic failures look the same in Preview: the reason,
+**Dismiss**, and **Retry going live** when the set isn't on air.
 
 The overlay owns a transparent 1920x1080 canvas. Player plates, round context,
 and the helm stay in the upper broadcast-safe band; the purple tournament/event
@@ -255,6 +256,9 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 - **Notices:** Loading, stale-data, error, and update messages float in a stack
   at the bottom right, so they never move the broadcast desk or bracket. Errors
   use Danger, available updates use Chart Sand, and everything else uses Warning.
+  One problem gets one message, beside the control that failed or as a notice if
+  there is no such control, and it ends when the problem ends. Titles say what
+  failed; the text says why.
 - **Broadcast desk:** Raised Navy with a restrained diagonal texture and brass
   bottom edge. A filled green dot and darker navy mark the on-air set. Preview
   uses an outlined dot and muted sand (`#d6c8b1`) and teal (`#aebfbe`) plates.

@@ -15,6 +15,7 @@ function makeState(revision: number): ServerState {
     lastUpdatedAt: null,
     nextPollAt: null,
     failureCount: 0,
+    failure: null,
   };
   return {
     appVersion: APP_VERSION,

@@ -1,8 +1,13 @@
 import type {
+  BracketAction,
+  BracketConnectionState,
+  ClientCommand,
   ConnectionState,
   NormalizedPhaseGroup,
   NormalizedSet,
+  ServerState,
 } from "../shared/contracts.ts";
+import type { CommandError } from "../shared/command-tracker.ts";
 
 export type StatusTone = "good" | "warn" | "bad" | "muted";
 
@@ -168,27 +173,71 @@ export function buildVisibleRounds(
     });
 }
 
-export function connectionNotice(
-  connection: ConnectionState,
-  socketError: string | null,
-): ConnectionNotice | null {
-  const message = connection.message ?? socketError;
+const BRACKET_FAILURE_TITLES: Readonly<Record<BracketAction, string>> = {
+  load_event: "Couldn't load event",
+  load_bracket: "Couldn't load bracket",
+  refresh_bracket: "Couldn't refresh bracket",
+  save_settings: "Couldn't save settings",
+  restore_settings: "Couldn't restore settings",
+};
+
+export function connectionNotice(connection: BracketConnectionState): ConnectionNotice | null {
+  const { failure, message, status } = connection;
   if (message === null) {
     return null;
   }
 
-  const title =
-    connection.status === "error"
-      ? "Provider needs attention"
-      : connection.status === "loading"
-        ? "Loading tournament data"
-        : "Showing last known tournament data";
-
   return {
-    canRetry: connection.status !== "loading",
+    canRetry: status !== "loading" && failure?.retryable !== false,
     message,
-    title,
-    tone: providerTone(connection.status),
-    variant: connection.status === "error" ? "error" : "warning",
+    title: status === "loading" ? "Loading tournament data"
+      : failure === null ? "Showing last known tournament data"
+        : BRACKET_FAILURE_TITLES[failure.action],
+    tone: providerTone(status),
+    variant: status === "error" ? "error" : "warning",
   };
+}
+
+// Retries the event in the field, which may have changed since it failed.
+// An unchanged event only needs a refresh, which also keeps the selected set.
+export function retryCommand(state: ServerState, providerId: string, eventInput: string): ClientCommand {
+  const input = eventInput.trim();
+  return state.connection.failure?.action === "load_event" &&
+    (providerId !== state.operator.providerId || input !== state.operator.eventInput)
+    ? { type: "event.load", providerId, input }
+    : { type: "refresh" };
+}
+
+export function commandErrorTitle({ code, command }: CommandError): string {
+  if (code === "persistence_failed") return "Couldn't save settings";
+  if (code === "connection_lost") return "Action not confirmed";
+  switch (command?.type) {
+    case undefined:
+      return "Server error";
+    case "event.load":
+      return "Couldn't load event";
+    case "phase.select":
+      return "Couldn't load bracket";
+    case "refresh":
+      return "Couldn't refresh bracket";
+    case "set.select":
+      return "Couldn't select set";
+    case "live.take":
+      return "Couldn't go live";
+    case "overlay.visibility":
+      return "Couldn't show overlay";
+    default:
+      return "Couldn't apply change";
+  }
+}
+
+export function goLiveFailure({ code, message }: Pick<CommandError, "code" | "message">): string {
+  // The set is already on air when its settings fail to save.
+  return code === "persistence_failed" ? message : `Couldn't go live. ${message}`;
+}
+
+// Preview reports a failed Go live while it still shows that set.
+export function failedInPreview(state: ServerState, error: CommandError | null): boolean {
+  return error?.command?.type === "live.take" && error.command.eventId === state.event?.id &&
+    error.command.setId === state.operator.selectedSetId;
 }

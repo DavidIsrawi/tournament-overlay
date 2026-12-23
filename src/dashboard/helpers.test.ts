@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ProviderRegistry } from "../providers/index.ts";
+import { MemoryOperatorStore, fixtureProvider } from "../server/fixtures.test-support.ts";
+import { TournamentService } from "../server/service.ts";
 import type {
+  BracketAction,
+  BracketConnectionState,
   ConnectionState,
   NormalizedSet,
   NormalizedSetState,
@@ -8,6 +13,7 @@ import {
   buildVisibleRounds,
   connectionNotice,
   readDismissedUpdate,
+  retryCommand,
   saveDismissedUpdate,
 } from "./helpers.ts";
 
@@ -47,13 +53,14 @@ function set(
 function connection(
   status: ConnectionState["status"],
   message: string | null,
-): ConnectionState {
+): BracketConnectionState {
   return {
     status,
     message,
     lastUpdatedAt: null,
     nextPollAt: null,
     failureCount: 0,
+    failure: null,
   };
 }
 
@@ -138,26 +145,48 @@ describe("buildVisibleRounds", () => {
 });
 
 describe("connectionNotice", () => {
-  it("derives provider error presentation", () => {
-    expect(connectionNotice(connection("error", "Request failed"), null)).toEqual(
-      {
-        canRetry: true,
-        message: "Request failed",
-        title: "Provider needs attention",
-        tone: "bad",
-        variant: "error",
-      },
-    );
+  it.each([
+    ["error", "load_event", "Couldn't load event", "error"],
+    ["stale", "load_event", "Couldn't load event", "warning"],
+    ["stale", "load_bracket", "Couldn't load bracket", "warning"],
+    ["stale", "refresh_bracket", "Couldn't refresh bracket", "warning"],
+    ["stale", "save_settings", "Couldn't save settings", "warning"],
+  ] as const)("titles a %s connection by what failed: %s", (status, action, title, variant) => {
+    expect(connectionNotice({
+      ...connection(status, "Request failed"), failure: { action, retryable: true },
+    })).toMatchObject({ canRetry: true, message: "Request failed", title, variant });
   });
 
-  it("uses socket errors when the provider has no message", () => {
-    expect(
-      connectionNotice(connection("fresh", null), "Socket disconnected"),
-    ).toMatchObject({
-      message: "Socket disconnected",
-      tone: "good",
-      variant: "warning",
+  it("offers a retry only when the server says one can work", () => {
+    const failed = (retryable: boolean) => connectionNotice({
+      ...connection("error", "Use an event URL from start.gg."), failure: { action: "load_event", retryable },
     });
+    expect(failed(false)?.canRetry).toBe(false);
+    expect(failed(true)?.canRetry).toBe(true);
+    // A changed token asks for a refresh without anything having failed.
+    expect(connectionNotice(connection("stale", "Refresh to verify the event."))?.canRetry).toBe(true);
+    expect(connectionNotice(connection("loading", "Loading…"))?.canRetry).toBe(false);
+  });
+});
+
+describe("retryCommand", () => {
+  const service = new TournamentService(new ProviderRegistry([fixtureProvider()]), new MemoryOperatorStore(), 60_000);
+  const initial = service.getState();
+  service.close();
+  const failed = (action: BracketAction) => ({
+    ...initial,
+    operator: { ...initial.operator, eventInput: "old-event" },
+    connection: { ...connection("stale", "Offline"), failure: { action, retryable: true } },
+  });
+
+  it("loads the event now in the field instead of the one that failed", () => {
+    expect(retryCommand(failed("load_event"), "startgg", " new-event "))
+      .toEqual({ type: "event.load", providerId: "startgg", input: "new-event" });
+  });
+
+  it("refreshes when the event is unchanged or already loaded", () => {
+    expect(retryCommand(failed("load_event"), "startgg", "old-event")).toEqual({ type: "refresh" });
+    expect(retryCommand(failed("refresh_bracket"), "startgg", "new-event")).toEqual({ type: "refresh" });
   });
 });
 

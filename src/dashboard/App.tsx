@@ -7,10 +7,13 @@ import { AboutUpdates } from "./components/AboutUpdates.tsx";
 import { useUpdates } from "./useUpdates.ts";
 import {
   buildBracketPhases,
+  commandErrorTitle,
   connectionNotice,
+  failedInPreview,
   formatTime,
   poolToOpen,
   readDismissedUpdate,
+  retryCommand,
   saveDismissedUpdate,
   type StatusTone,
 } from "./helpers.ts";
@@ -56,7 +59,7 @@ function setCountLabel(count: number): string {
 }
 
 export function App(): ReactNode {
-  const { state, socketStatus, error, failedCommand, sendCommand, pendingCommands, dismissError, upgradeRequired } =
+  const { state, socketStatus, error, commandError, sendCommand, pendingCommands, dismissError, upgradeRequired } =
     useTournamentSocket("dashboard");
   const [providerInput, setProviderId] = useState<string | null>(null);
   const [eventDraft, setEventInput] = useState<string | null>(null);
@@ -166,7 +169,9 @@ export function App(): ReactNode {
     );
   }
 
-  const notice = connectionNotice(state.connection, null);
+  const notice = connectionNotice(state.connection);
+  const actionError = commandError ??
+    (error === null ? null : { code: "connection_error", message: error, command: null });
   const pools = activePhase !== undefined && activePhase.groups.length > 1 ? activePhase.groups : [];
   const selectGroup = (phaseGroupId: string): void => {
     sendCommand({ type: "phase.select", phaseGroupId });
@@ -268,7 +273,8 @@ export function App(): ReactNode {
         send={sendCommand}
         connected={connected}
         pendingCommands={pendingCommands}
-        failedCommand={failedCommand}
+        commandError={commandError}
+        dismissError={dismissError}
       />
 
       <nav className="phase-tabs" aria-label="Bracket phases">
@@ -320,14 +326,23 @@ export function App(): ReactNode {
       </div>
 
       <div className="notices">
+        {!connected && (
+          <Notice
+            tone="bad"
+            variant="error"
+            title="Server disconnected"
+            message="Reconnecting automatically. If this continues, check that Tournament Overlay is still running."
+          />
+        )}
         {notice !== null && (
           <Notice {...notice}>
             {notice.canRetry && (
               <button
                 className="button button--small"
                 type="button"
-                disabled={!connected || pending("refresh")}
-                onClick={() => sendCommand({ type: "refresh" })}
+                disabled={!connected || pending("refresh") || pending("event.load") ||
+                  (state.connection.failure?.action === "load_event" && eventInput.trim() === "")}
+                onClick={() => sendCommand(retryCommand(state, providerId, eventInput))}
               >
                 Try again
               </button>
@@ -338,12 +353,17 @@ export function App(): ReactNode {
           <Notice
             tone="warn"
             variant="warning"
-            title="Live set update failed"
+            title="Couldn't update live set"
             message={state.liveConnection.message}
           />
         )}
-        {error !== null && (
-          <Notice tone="bad" variant="error" title="Action needs attention" message={error}>
+        {connected && actionError !== null && !failedInPreview(state, actionError) && (
+          <Notice
+            tone="bad"
+            variant="error"
+            title={commandErrorTitle(actionError)}
+            message={actionError.message}
+          >
             <button className="button button--small" type="button" onClick={dismissError}>Dismiss</button>
           </Notice>
         )}
