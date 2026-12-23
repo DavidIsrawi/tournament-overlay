@@ -240,7 +240,7 @@ The signature shape is a fitted plate with opposing asymmetric corners: usually 
 ### Switches and checkboxes
 
 - **Switch:** turns a setting on or off, such as **Auto-live** or the startup
-  update check. Purple when on over Paper, Chart Sand when on over navy.
+  update check. Purple when on over light surfaces, Chart Sand when on over navy.
 - **Checkbox:** picks items from a list, such as the player details.
 
 ### Inputs

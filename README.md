@@ -98,9 +98,9 @@ remain visible above the separately scrolling settings.
   and starts the countdown only if both players are known. The server
   then fetches fresh next-set data before switching and saves the set now on air.
   Scores alone do not trigger this action.
-- **Cancel auto-live**, **Go live**, changing the event, phase,
-  or selected set, turning the setting off, and stale on-air scores cancel the
-  automatic transition. Completed or unresolved next sets never go live
+- **Cancel auto-live**, **Go live**, **Refresh data**, changing the event, phase,
+  pool, or selected set, turning the setting off, and stale on-air scores cancel
+  the automatic transition. Completed or unresolved next sets never go live
   automatically. Preview reports failures. Choose **Go live** to retry a failed fetch.
   Auto-live never interrupts a manual switch. A failed
   save remains visible even if auto-live was cancelled after the switch.
@@ -253,8 +253,9 @@ The server also checks version/protocol manifests in both browser bundles.
 Missing or mismatched bundles require reinstalling the complete release (or
 `npm run build` in a source checkout). Browser entry pages are not cached across
 upgrades. Upgrade and OBS refresh instructions appear only in the operator
-dashboard, never on the broadcast overlay. An incompatible overlay retains its
-last scores, or stays transparent if it has not received a set.
+dashboard, never on the broadcast overlay. An incompatible overlay keeps
+showing the last state it received, including the placeholder if nothing was on
+air. If it never received any state, it stays transparent.
 Neither client automatically reloads during a broadcast.
 
 ## Creating a release
@@ -325,9 +326,9 @@ the same `StateHub`.
 
 Operator choices are persisted atomically to `operator-state.json` in the
 current user's configuration directory, or the path specified by `STATE_FILE`.
-The file contains separate preview and live provider/event/phase/set selections,
-the previous live selection, and presentation choices (including visibility and
-metadata fields); it never contains credentials. Preview and live selections
+The file contains separate Preview and on-air provider/event/pool/set selections,
+the previous on-air selection, and presentation choices (including visibility and
+metadata fields); it never contains credentials. Preview and on-air selections
 restore independently after restart, and a hidden overlay stays hidden.
 
 Operator and credential stores share private atomic-write helpers: exclusively
@@ -390,8 +391,9 @@ from a full snapshot.
 
 - Event metadata loads first; sets are fetched lazily for the selected pool.
 - Pool pages are requested sequentially through a shared one-request-per-second limiter.
-- Requests for the on-air set get the next available slot ahead of bracket and preview
-  requests. All requests share the same rate limit and honor `Retry-After`.
+- Requests for the on-air set and for the set going live get the next available
+  slot ahead of bracket and preview requests. All requests share the same rate
+  limit and honor `Retry-After`.
 - List queries fetch lightweight entrant data; full profiles load only for the selected set.
 - The server polls the on-air set every 5 seconds by default (`POLL_INTERVAL_MS`),
   independently of bracket navigation or failed refreshes.
