@@ -57,6 +57,6 @@ there are no entrance slides, score particles or expanding rings.
 | Round | Avenir Next | 18 px | 700 |
 | Phase | Avenir Next | 17 px | 900 |
 | Tournament / event | Avenir Next | 18 / 17 px | 900 |
-| Sponsor / player details | Avenir Next | 15 px | 900 / 850 |
+| Sponsor / player details | Avenir Next | 15 / 17 px | 900 / 850 |
 
 [Plate and score styles](../../../src/overlay/templates/octagon/styles.css) · [Set entrance](../../../src/overlay/templates/octagon/animations.ts) · [Helm timing](../../../src/overlay/templates/octagon/useScoreboardAnimations.ts)

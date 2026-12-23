@@ -61,6 +61,6 @@ and star stay at rest.
 | Round | Avenir Next Condensed | 20 px | 700 |
 | Phase | Avenir Next | 17 px | 900 |
 | Tournament / event | Avenir Next Condensed | 18 / 17 px | 900 |
-| Sponsor / player details | Avenir Next | 15 px | 900 / 850 |
+| Sponsor / player details | Avenir Next | 15 / 17 px | 900 / 850 |
 
 [Styles and animation timings](../../../src/overlay/templates/smashbowl/styles.css) · [Badge](../../../src/overlay/templates/smashbowl/smashbowl-badge.svg)
