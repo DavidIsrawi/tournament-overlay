@@ -131,10 +131,12 @@ and Earth blue on the right. Colors stay with the side when players swap.
 
 ### Series overlays
 
-All three tournament series share the same scoreboard geometry, field order,
-name fitting, and fallback labels. The artwork and score motion belong to each
-series and stay out of the gameplay area. Both new designs cut directly to the
-new state with reduced motion.
+All three tournament series share the same scoreboard arrangement, field order,
+name fitting, and fallback labels. To cover less of the game, Octagon has
+56px player plates instead of 64px, a shorter round plate, and a tighter details
+row. The artwork and score motion belong to each series and stay out of the
+gameplay area. Both new designs cut directly to the new state with reduced
+motion.
 
 - **Split Neutral:** A meteor crosses the Earth crest. Dark navy plates
   (`#182445`) carry cream names (`#FFFAE9`). Orange (`#FF9740`) and blue
@@ -205,8 +207,8 @@ Manual and automatic failures look the same in Preview: the reason,
 The overlay owns a transparent 1920x1080 canvas. Player plates, round context,
 and the helm stay in the upper broadcast-safe band; the purple tournament/event
 plate sits 27px from the bottom-left edges. Tournament and bracket titles sit
-on separate lines in a 256px-wide, 64px-high plate. Its 18px tournament text and
-17px bracket text match the top-left round plate. The footprint stays left of
+on separate lines in a 256px-wide, 64px-high plate. Its text is 18px for
+the tournament and 17px for the bracket. The footprint stays left of
 the character HUD and away from centered player cameras in the reference
 stream layout. Each line truncates independently with an ellipsis. Standard
 round titles use WR/LR, Winners/Losers Quarters, Winners/Losers Semis, full

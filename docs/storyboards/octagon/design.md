@@ -14,6 +14,10 @@ left score and teal right score. Only the wheel rotates; the logo stays upright.
 
 ## Component details
 
+The player plates are 56 px tall, and the details sit 6 px below them. The
+tentacle ends level with the bottom of the helm. Score digits sit slightly away
+from the helm so it doesn't cover them.
+
 The lower-left plate uses sand lettering on purple. The warning uses navy
 lettering on amber. Sponsor prefixes and seed labels match the player's side.
 See the [shared layout and fallbacks](../README.md#shared-layout-and-behavior).
@@ -53,8 +57,8 @@ there are no entrance slides, score particles or expanding rings.
 | Element | Preferred family | Size | Weight |
 | --- | --- | --- | --- |
 | Player names | Avenir Next | 23 to 31 px | 900 |
-| Scores | Arial Black | 44 px | 900 |
-| Round | Avenir Next | 18 px | 700 |
+| Scores | Arial Black | 40 px | 900 |
+| Round | Avenir Next | 17 px | 700 |
 | Phase | Avenir Next | 17 px | 900 |
 | Tournament / event | Avenir Next | 18 / 17 px | 900 |
 | Sponsor / player details | Avenir Next | 15 / 17 px | 900 / 850 |

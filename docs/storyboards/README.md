@@ -26,9 +26,10 @@ at native resolution.
 ## Shared layout and behavior
 
 - The [series scoreboard](../../src/overlay/templates/SeriesScoreboard.tsx)
-  places the round above the phase at the upper left. Two 500 × 64 px player
-  plates flank the crest. The scores sit at the inner ends. Swapping players
-  keeps the colors on their original sides.
+  places the round above the phase at the upper left. Two 500 px wide
+  player plates flank the crest. They are 64 px tall, or 56 px in Octagon. The
+  scores sit at the inner ends. Swapping players keeps the colors on their
+  original sides.
 - The 256 × 64 px event plate sits 27 px from the left and bottom edges.
   Tournament and event names truncate independently. The whole stage scales
   together when the browser source changes size.
